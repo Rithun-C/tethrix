@@ -10,7 +10,7 @@ requires-python = "==3.12.*"
 dependencies = [
     "fastapi==0.162.0",
     "uvicorn==0.54.0",
-    "pydantic-settings==2.16.2",
+    "pydantic-settings==2.16.3",
     "boto3==1.43.125",
     # Checks the sign-in tokens (B4-02, ADR-0003). The crypto extra adds RS256 support.
     "pyjwt[crypto]==2.15.1",
