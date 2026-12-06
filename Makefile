@@ -201,14 +201,17 @@ lint-frontend: build-frontend ## Prettier check, ESLint and the TypeScript type 
 test-frontend: build-frontend ## Vitest
 	$(FRONTEND) vitest run --configLoader runner
 
-# Fails on High or Critical (SR-82). Lower ones are printed and logged in the
-# findings log.
+# Fails on High or Critical (SR-82), except advisories accepted with an end date in
+# app/frontend/npm-audit-ignore.json (scripts/npm-audit-gate.mjs explains why). Lower
+# ones are printed and logged in the findings log.
 audit-frontend: build-frontend ## Known vulnerabilities in the npm packages
 	$(NET_RUN) --read-only --tmpfs /tmp \
 	  -v "$(ROOT)/app/frontend/package.json":/app/package.json:ro \
 	  -v "$(ROOT)/app/frontend/package-lock.json":/app/package-lock.json:ro \
 	  -v "$(ROOT)/app/frontend/.npmrc":/app/.npmrc:ro \
-	  productivity-app-frontend:dev npm audit --audit-level=high
+	  -v "$(ROOT)/app/frontend/npm-audit-ignore.json":/tmp/npm-audit-ignore.json:ro \
+	  -v "$(ROOT)/scripts/npm-audit-gate.mjs":/tmp/npm-audit-gate.mjs:ro \
+	  productivity-app-frontend:dev node /tmp/npm-audit-gate.mjs /tmp/npm-audit-ignore.json
 
 check-frontend: lint-frontend test-frontend audit-frontend ## All frontend checks
 

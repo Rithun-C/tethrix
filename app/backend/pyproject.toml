@@ -8,23 +8,22 @@ version = "0.1.0"
 description = "FastAPI backend of the productivity app"
 requires-python = "==3.12.*"
 dependencies = [
-    "fastapi==0.162.0",
+    "fastapi==0.165.0",
     "uvicorn==0.54.0",
-    "pydantic-settings==2.16.2",
+    "pydantic-settings==2.16.3",
     "boto3==1.43.125",
     # Checks the sign-in tokens (B4-02, ADR-0003). The crypto extra adds RS256 support.
     "pyjwt[crypto]==2.15.1",
-    # Todo IDs (B5 decision 2): sortable by creation time. 4.1.0, not 4.2.0: the newer
-    # release is younger than 14 days.
-    "python-ulid==4.1.0",
+    # Todo IDs (B5 decision 2): sortable by creation time.
+    "python-ulid==4.2.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
     # The HTTP client behind FastAPI's TestClient (successor of httpx, same author).
-    "httpx2==2.16.0",
-    "ruff==0.17.4",
+    "httpx2==2.16.2",
+    "ruff==0.17.6",
     "mypy==2.4.1",
     "boto3-stubs[dynamodb]==1.43.125",
     "pip-audit==2.10.1",
