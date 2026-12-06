@@ -149,6 +149,26 @@ run "policies" {
     error_message = "An allow statement uses an action wildcard that ADR-0008 does not list."
   }
 
+  # Names that look like IAM actions but are not. IAM ignores them, so they silently do
+  # nothing (Access Analyzer INVALID_ACTION, F-030). Add a name here when Access
+  # Analyzer finds another one.
+  assert {
+    condition = alltrue(flatten([
+      for doc in [
+        data.aws_iam_policy_document.plan.json,
+        data.aws_iam_policy_document.deploy_write.json,
+        data.aws_iam_policy_document.deploy_deny.json,
+        data.aws_iam_policy_document.workload_boundary.json,
+        ] : [
+        for st in jsondecode(doc).Statement : length(setintersection(
+          toset(flatten([st.Action])),
+          toset(["dynamodb:TransactGetItems", "dynamodb:TransactWriteItems"]),
+        )) == 0
+      ]
+    ]))
+    error_message = "A policy names an action that IAM does not have (see F-030 in the findings log)."
+  }
+
   # Changing roles is allowed only together with the boundary condition.
   assert {
     condition = alltrue([

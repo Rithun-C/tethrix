@@ -106,8 +106,25 @@ done
 rm /tmp/policy.json
 ```
 
-Expected: `[]` for each, or only `SUGGESTION` lines. An `ERROR` or `SECURITY_WARNING`:
-copy the issue code (not the policy) to Claude.
+Expected: `[]` for the four policies. For each of the two trust policies, exactly these
+two lines, which are known and accepted (F-031):
+
+- `WARNING SPECIFIC_GITHUB_REPO_AND_BRANCH_RECOMMENDED`: Access Analyzer would like a
+  branch in the `sub` value. GitHub's `sub` has no branch in two cases, and we use both
+  on purpose: pull requests (`...:pull_request`, plan role, read only) and jobs in an
+  environment (`...:environment:production`, deploy role). The branch rule for the
+  deploy role is the environment's own "main only" setting (step 5).
+- `SUGGESTION CONFIRM_AUDIENCE_CLAIM_TYPE`: asks us to confirm that `aud` is checked
+  as a single value. GitHub sends one audience, `sts.amazonaws.com`, and the policy
+  checks exactly that.
+
+Anything else, especially `ERROR` or `SECURITY_WARNING`: copy the issue code (not the
+policy) to Claude.
+
+First run (2026-12-06): two `ERROR INVALID_ACTION` each in the read policy and the
+boundary: `dynamodb:TransactGetItems` and `dynamodb:TransactWriteItems` are not IAM
+actions (F-030). Fixed in `b6/fix-actions`; apply `infra/cicd` again (2 policies
+updated in place) and rerun this step.
 
 The external access analyzer (G-10) may now list the two CI roles, because something
 outside the account (GitHub) can assume them. That is expected; look at the findings

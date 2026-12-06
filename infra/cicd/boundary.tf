@@ -5,7 +5,9 @@
 # they carry this boundary, and it can never change the boundary itself. So even a
 # broken or malicious pipeline run cannot make a role with IAM or admin rights.
 #
-# What the app may ever do: write its own logs and use its own table. When a later bolt
+# What the app may ever do: write its own logs and use its own table. Transactions need no
+# actions of their own: IAM checks TransactGetItems and TransactWriteItems against the
+# item actions inside them (GetItem, PutItem, UpdateItem, DeleteItem, ConditionCheckItem). When a later bolt
 # needs more (S3 attachments, reminders), the owner widens this here, on purpose.
 
 data "aws_iam_policy_document" "workload_boundary" {
@@ -26,8 +28,6 @@ data "aws_iam_policy_document" "workload_boundary" {
       "dynamodb:BatchGetItem",
       "dynamodb:BatchWriteItem",
       "dynamodb:ConditionCheckItem",
-      "dynamodb:TransactGetItems",
-      "dynamodb:TransactWriteItems",
     ]
     resources = [local.table_arn, local.table_index_arn]
   }
