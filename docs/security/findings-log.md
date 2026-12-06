@@ -28,6 +28,7 @@ Status: Open, Fixed, Accepted (give the reason), False positive.
 | 2026-11-20 | B4 closing: `make check` | Whole repo (docs only changed) | All scanners pass | 0 new | - | - | None kept |
 | 2026-11-21 | Domain switch: `make check` | `infra/app` with `use_custom_domain = true`; `scripts/smoke.sh` | All scanners pass | 0 new | - | - | None kept |
 | 2026-12-06 | Dependency updates (`deps/2026-12`): `make check` | Whole repo; 5 Python and 6 npm packages upgraded; new advisories since 2026-11-22 | All scanners pass after fixes | 30 pip-audit (one package), 3 npm audit, 4 Trivy image | - | `filelock` fixed (F-028); `cross-spawn` accepted until 2026-12-12 (F-026); OpenSSL and zstd in the Python base image accepted until 2027-01-06 (F-027); BusyBox in the lab-only nginx image accepted until 2027-01-06 (F-029); `minimatch` 11.0.9 Low, below the gate; F-018 fixed | None kept |
+| 2026-12-06 | B6 pull request 1: `make check` with the new `make test-infra` | Whole repo; new stack `infra/cicd` (OIDC provider, CI roles, boundary); boundary on the Lambda role | All scanners pass; 9 policy assertions pass | 0 new | - | - | None kept |
 
 ## Findings
 

@@ -13,7 +13,7 @@ SHELL := /bin/bash
 ROOT  := $(CURDIR)
 
 # Every Terraform root (a folder you can run `terraform plan` in). Add new ones here.
-TF_STACKS := infra/bootstrap infra/app infra/labs/_template
+TF_STACKS := infra/bootstrap infra/cicd infra/app infra/labs/_template
 
 # Providers are downloaded once and shared between the stacks.
 export TF_PLUGIN_CACHE_DIR ?= $(HOME)/.terraform.d/plugin-cache
@@ -80,6 +80,16 @@ guard-local-auth: ## Fail if any Terraform file sets a local-only sign-in settin
 	@if grep -rnE 'AUTH_MODE|LOCAL_OIDC_|DYNAMODB_ENDPOINT_URL' --include='*.tf' infra | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; then \
 	  echo "Local-only settings found in Terraform (see above)."; exit 1; \
 	else echo "guard-local-auth: no local-only settings in Terraform"; fi
+
+# Offline tests of the CI policies (infra/cicd/tests): size limits, exact trust, no
+# item access, no unlisted "*". Nothing reaches AWS: the placeholder keys only stop the
+# provider from looking for real ones, and AWS_PROFILE is cleared so a real login on the
+# laptop is never used (B6-02, ADR-0008).
+test-infra: ## terraform test on infra/cicd (offline policy checks)
+	@set -e; export TF_DATA_DIR="$(ROOT)/.cache/terraform/infra/cicd"; \
+	  terraform -chdir=infra/cicd init -backend=false -input=false >/dev/null; \
+	  env -u AWS_PROFILE AWS_ACCESS_KEY_ID=placeholder AWS_SECRET_ACCESS_KEY=placeholder \
+	    terraform -chdir=infra/cicd test
 
 lint: guard-local-auth ## tflint on every stack (and the local sign-in guard)
 	@mkdir -p .cache/tflint
@@ -251,7 +261,7 @@ check-backend: lint-backend test-backend audit-backend ## All backend checks
 
 check-images: hadolint image-scan ## All image checks
 
-check: fmt-check validate lint scan check-backend check-frontend check-images ## Everything CI runs
+check: fmt-check validate test-infra lint scan check-backend check-frontend check-images ## Everything CI runs
 	@echo "All checks passed."
 
 hooks: ## Install the pre-commit hooks (once per clone)
@@ -310,6 +320,9 @@ user-disable: ## (owner, AWS) Disable a user and sign them out: make user-disabl
 user-delete: ## (owner, AWS) Delete a user and their profile: make user-delete EMAIL=...
 	@test -n "$(EMAIL)" || { echo "Usage: make user-delete EMAIL=you@example.com"; exit 1; }
 	@./scripts/user.sh delete $(USER_ARGS) "$(EMAIL)"
+
+ci-role-checks: ## (owner, AWS) Policy simulator: what the CI roles may and may not do
+	@./scripts/ci-role-checks.sh
 
 smoke: ## (owner, AWS) Smoke and negative tests against the deployed app
 	@./scripts/smoke.sh "$$($(TF_APP) output -raw app_url | sed 's|https://||')" \

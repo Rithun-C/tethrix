@@ -93,3 +93,13 @@ variable "dynamodb_index_arns" {
   type        = list(string)
   default     = []
 }
+
+variable "permissions_boundary_arn" {
+  description = "ARN of the permissions boundary for the function's role (B6, ADR-0008). Required: the deploy pipeline may only change roles that carry it."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:policy/.+$", var.permissions_boundary_arn))
+    error_message = "Give the ARN of an IAM managed policy."
+  }
+}

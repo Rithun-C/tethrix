@@ -53,6 +53,7 @@ jobs:
           terraform_wrapper: false
       - run: make fmt-check
       - run: make validate
+      - run: make test-infra
 
   tflint:
     runs-on: ubuntu-24.04

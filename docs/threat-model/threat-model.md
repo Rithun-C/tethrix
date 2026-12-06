@@ -97,7 +97,7 @@ Status: Planned (mitigation designed, not built yet), Done, Accepted.
 | T-002 | Lambda (TB2) | Attacker calls Lambda directly, skipping the front door | Medium | No function URL; the only resource policy lets our API Gateway invoke the function (ADR-0007, SR-62) | Terraform review; `make smoke` reaches the app only through API Gateway | B3 | Done |
 | T-003 | Sign-in (TB4) | Stolen or guessed password | High | Cognito Lite: MFA required with an authenticator app (no SMS); 14-character passwords; no self sign-up; `prevent_user_existence_errors`; Cognito lockout (`infra/app/auth.tf`) | checkov; first sign-in after deploy | B4 | Done (deployed 2026-11-20; authenticator app required at first sign-in) |
 | T-004 | Local auth | Local-dev token mode active in AWS | High | Three guards: the app refuses to start in Lambda with `AUTH_MODE=local` or any `LOCAL_OIDC_*`; `make guard-local-auth` (in `make lint` and CI) fails if Terraform sets them; in Cognito mode the issuer is built from the pool ID, so it is always a Cognito address | `tests/test_config.py` | B4 | Done |
-| T-005 | CI/CD | Another repo or branch assumes the deploy role | High | OIDC trust pinned to this repo and environment | Policy review, Access Analyzer | B6 | Planned |
+| T-005 | CI/CD | Another repo or branch assumes the deploy role | High | OIDC trust with exact `sub` values: the deploy role only for `repo:Rithun-C/tethrix:environment:production`, and the environment accepts only `main` and needs the owner's approval; audience pinned; no wildcards (`infra/cicd/`, ADR-0008) | `make test-infra` (trust asserts); negative tests in `docs/runbooks/cicd-setup.md`; Access Analyzer | B6 | In progress (code written in B6 PR 1, not applied yet) |
 
 ### Tampering
 
@@ -145,7 +145,7 @@ the app down.
 | ID | Where | Threat | Risk | Mitigation | Verified by | Bolt | Status |
 |---|---|---|---|---|---|---|---|
 | T-024 | Lambda role (TB3) | Code bug used to do more than the app needs | Medium | Lambda role allows only the needed DynamoDB actions on our table ARN; no `*` | Access Analyzer `validate-policy` | B3 | Done |
-| T-025 | CI/CD | Deploy role does more than deploy | High | Separate read-only plan role and apply role; scoped actions | Access Analyzer, review | B6 | Planned |
+| T-025 | CI/CD | Deploy role does more than deploy | High | Separate plan role (read only, no lock, no items) and deploy role; actions scoped to the app's resources by name; no item access, no user accounts, no deleting the table, repository, pool, zone or certificate; explicit denies repeat these (`infra/cicd/`, ADR-0008) | `make test-infra`; `aws iam simulate-principal-policy` in the setup runbook | B6 | In progress (code written in B6 PR 1, not applied yet) |
 | T-026 | Admin user | Admin login stolen | High | MFA, no access keys, `aws login` temporary credentials (ADR-0005) | Prowler | G-04 | Done |
 | T-027 | Sessions | A signed-out user's access token still works | Low | Lifetime 60 minutes; account deletion is enforced by the profile check | Unit test | B4 | Accepted (max 60 minutes); profile check built in B4 (`tests/test_auth.py`) |
 | T-028 | CI/CD | A pull request from a fork runs malicious code in our CI | Medium | `pull_request` trigger only (never `pull_request_target`); read-only token; no secrets in CI; approval required before an outside contributor's workflow runs; actions pinned by SHA | Workflow review; GitHub settings (runbook `repo-and-ci.md`) | B1 | Done |
@@ -164,12 +164,15 @@ the app down.
 | T-041 | Local auth | The local OIDC server image is tampered with | Low | Pinned by digest; used only on the laptop; the app refuses it in Lambda (T-004) | Digest in `compose.yaml` | B4 | Done |
 | T-042 | API | Junk tokens with random key IDs make the app flood the issuer with key requests | Low | At most one key refetch per 5 minutes; old keys kept if a fetch fails | `tests/test_auth.py` | B4 | Done |
 | T-043 | API, DynamoDB | A crafted "load more" cursor makes a list query start in another user's partition | Medium | The cursor holds only sort-key parts; the partition is always rebuilt from the token; a cursor outside the view's range or for another view is a 400 | `tests/test_todos_validation.py` (10 bad cursors), `tests/test_idor.py` (alice's cursor used by bob) | B5 | Done |
+| T-044 | CI/CD | Code in a pull request runs with the plan role's credentials (a changed Terraform file or provider can run code during `plan`) | Medium | Only the owner can push branches; forks and Dependabot get no OIDC token and the workflow skips them; the plan role reads settings and the app's state only, never items, takes no lock and writes nothing | `make test-infra`; negative tests in the setup runbook | B6 | Planned (workflows in B6 PR 2) |
+| T-045 | CI/CD | The account ID or state values leak through public workflow logs, comments or artifacts | Medium | The account ID reaches CI only as the secret `AWS_ACCOUNT_ID`, which GitHub masks in logs; plans are never posted as comments or uploaded as files; the job summary lists only resource addresses and actions | Search of the first deploy log for the account ID | B6 | Planned (workflows in B6 PR 2) |
+| T-046 | CI/CD | The pipeline raises its own permissions (changes its role, removes a boundary, creates an admin role) | High | CI roles and their policies live in `infra/cicd/`, a stack only the owner applies; the deploy role may create or change app roles only with the permissions boundary; explicit denies on every IAM action for `/ci/` roles and policies, the boundary and the OIDC provider, and on removing any boundary | `make test-infra`; simulations in the setup runbook | B6 | In progress (code written in B6 PR 1, not applied yet) |
 
 ## 5. Summary
 
 | | High | Medium | Low | Total |
 |---|---|---|---|---|
-| Threats | 11 | 18 | 13 | 42 |
+| Threats | 12 | 21 | 13 | 46 |
 | Already done (Week 0) | | | | 4 |
 | Done in B1 (T-008 in part, T-016, T-028) | | | | 3 |
 | Done in B2 (T-029, T-030, T-031) | | | | 3 |
@@ -185,6 +188,7 @@ logs (T-014), JWT checks (T-001), supply chain (T-008) and the CI deploy role (T
 
 | Date | Bolt | What changed |
 |---|---|---|
+| 2026-12-06 | B6, pull request 1 | T-044 to T-046 added (pull request code with plan credentials, leaks through public logs, pipeline raising its own permissions). The summary counts now include T-043 from B5 as well. T-005, T-025 and T-046 controls written in `infra/cicd/` and checked offline by `make test-infra`; they move to Done after the owner's apply and the negative tests |
 | 2026-11-15 | Inception | v1: 27 threats from the I-10 diagrams |
 | 2026-11-15 | B1 | T-028 added (fork pull request runs code in CI). T-008 and T-016 controls written; they move to Done when B1 closes |
 | 2026-11-15 | B1 closed | T-016 and T-028 Done, verified on GitHub (ruleset, push protection, fork approval, failing pull request blocked). T-008 done for what exists; package audits follow in B2 |
