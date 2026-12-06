@@ -6,13 +6,14 @@
 # them as well (T-044).
 
 data "aws_iam_policy_document" "plan_trust" {
+  #checkov:skip=CKV_AWS_358:The check predates GitHub immutable subjects (repo:owner@id/repo@id) and rejects the @IDs. The values are exact, with no wildcards, and make test-infra asserts them (F-032).
   statement {
     sid     = "GitHubPullRequestsAndMain"
     actions = ["sts:AssumeRoleWithWebIdentity"]
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.github_provider_arn]
     }
 
     condition {
@@ -26,8 +27,8 @@ data "aws_iam_policy_document" "plan_trust" {
       test     = "StringEquals"
       variable = "${local.github_oidc_host}:sub"
       values = [
-        "repo:${var.github_repository}:pull_request",
-        "repo:${var.github_repository}:ref:refs/heads/main",
+        "${var.github_subject_prefix}:pull_request",
+        "${var.github_subject_prefix}:ref:refs/heads/main",
       ]
     }
   }
@@ -39,6 +40,10 @@ resource "aws_iam_role" "plan" {
   description          = "GitHub Actions: terraform plan for infra/app. Read only (B6, ADR-0008)."
   assume_role_policy   = data.aws_iam_policy_document.plan_trust.json
   max_session_duration = 3600
+
+  # The trust policy names the provider by its ARN (locals.tf); IAM refuses a trust
+  # policy whose provider does not exist yet.
+  depends_on = [aws_iam_openid_connect_provider.github]
 }
 
 # Managed policies, not inline ones: a role's inline policies share one 10,240-character

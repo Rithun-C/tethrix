@@ -387,3 +387,11 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
   policy tests, in CI), `make ci-role-checks` (owner, simulator), ADR-0008, runbook
   `docs/runbooks/cicd-setup.md`, T-044 to T-046. `make check` passes. Nothing applied.
   Next: owner merges and follows the setup runbook; then pull request 2 (workflows).
+- 2026-12-06: #47 and #48 merged; owner finished `docs/runbooks/cicd-setup.md` (CI
+  roles applied, boundary on the Lambda role, Access Analyzer clean apart from F-031,
+  `make ci-role-checks` passed, environment `production` and secret set). B6 pull
+  request 2 written on branch `b6/workflows`: `plan.yml`, `deploy.yml` (plan, approval,
+  arm64 build, apply, smoke), `oidc-checks.yml`, `scripts/ci-terraform.sh`, runbook
+  `docs/runbooks/deploy-pipeline.md`, ARNs from names in `infra/cicd`, lock files for
+  three platforms. Next: owner merges, approves the first pipeline deploy, runs
+  `oidc-checks` on main and on a test branch.

@@ -1,0 +1,86 @@
+# Negative tests of the OIDC trust (B6 design section 6, T-005, T-044). Started by hand
+# ("Run workflow"), twice: once on main and once on any other branch
+# (docs/runbooks/deploy-pipeline.md, "Trust checks").
+#
+# What each job proves:
+#   deploy-role-without-environment  a job outside the production environment can never
+#                                    get the deploy role, not even on main
+#   plan-role-on-this-branch         the plan role works on main and is refused on any
+#                                    other branch (pushes, not pull requests)
+#   production-environment           GitHub refuses the environment on any branch but
+#                                    main; on main it waits for approval (reject it)
+#
+# A refused AssumeRoleWithWebIdentity is the expected result in the first two jobs, so
+# those steps may fail; the next step checks that they did.
+
+name: oidc-checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-role-without-environment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Ask for the deploy role without the environment (must be refused)
+        id: try
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ci/productivity-app-ci-deploy
+          role-session-name: oidc-check-${{ github.run_id }}
+          role-skip-session-tagging: true
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          disable-retry: true
+      - name: Check
+        env:
+          OUTCOME: ${{ steps.try.outcome }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then
+            echo "::error::FAIL: the deploy role was given to a job outside the production environment."
+            exit 1
+          fi
+          echo "PASS: deploy role refused outside the production environment" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  plan-role-on-this-branch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Ask for the plan role (allowed on main only)
+        id: try
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ci/productivity-app-ci-plan
+          role-session-name: oidc-check-${{ github.run_id }}
+          role-skip-session-tagging: true
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          disable-retry: true
+      - name: Check
+        env:
+          OUTCOME: ${{ steps.try.outcome }}
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" = "refs/heads/main" ]; then expected=success; else expected=failure; fi
+          if [ "$OUTCOME" != "$expected" ]; then
+            echo "::error::FAIL: plan role on $REF: expected $expected, got $OUTCOME."
+            exit 1
+          fi
+          echo "PASS: plan role on $REF: $OUTCOME, as expected" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  production-environment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - run: echo "This job should only start on main, after approval. On main, reject it instead."

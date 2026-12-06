@@ -188,6 +188,25 @@ gh secret list
 Expected: your login as the reviewer, `custom_branch_policies: true`, `["main"]`, and
 `AWS_ACCOUNT_ID` in the secret list.
 
+Allow the AWS credentials action. The repo runs only actions on an allow-list (B1,
+`docs/runbooks/repo-and-ci.md` step 8), and anything else stops the workflow before it
+starts. Pinning to a full commit SHA stays required, so only the exact commit named in
+the workflows can run:
+
+```sh
+gh api -X PUT repos/Rithun-C/tethrix/actions/permissions/selected-actions --input - <<'EOF'
+{
+  "github_owned_allowed": true,
+  "verified_allowed": false,
+  "patterns_allowed": ["hashicorp/setup-terraform@*", "aws-actions/configure-aws-credentials@*"]
+}
+EOF
+gh api repos/Rithun-C/tethrix/actions/permissions/selected-actions
+```
+
+Expected: both patterns in `patterns_allowed`, `verified_allowed: false`. (Added
+2026-12-06, after the first `plan.yml` run on #49 stopped with a startup failure.)
+
 Also check that runs from forks still need approval (set in B1, T-028): Settings,
 Actions, General, "Fork pull request workflows from outside collaborators": "Require
 approval for all external contributors". This is a read-only look.
@@ -223,3 +242,8 @@ deleted while the Lambda role still uses it.
 
 | Date | Step | Result |
 |---|---|---|
+| 2026-12-06 | 1 | `infra/cicd` applied (owner) |
+| 2026-12-06 | 2 | Boundary on the Lambda role applied (owner) |
+| 2026-12-06 | 3 | First run: 4 `ERROR INVALID_ACTION` (F-030), fixed in #48 and applied again (2 policies really changed; the deploy policies showed as changing only because they read the boundary's ARN, fixed in B6 PR 2). Trust policies: the known warning and suggestion (F-031) |
+| 2026-12-06 | 3, 4 | Rerun after #48; `make ci-role-checks`: owner, "all looks good" |
+| 2026-12-06 | 5 | Environment `production`: reviewer Rithun-C, custom branch policies, branches `["main"]`; secret `AWS_ACCOUNT_ID` set |

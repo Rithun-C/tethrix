@@ -62,8 +62,8 @@ Trust (exact `StringEquals`, never `StringLike`):
 
 | Role | `sub` accepted |
 |---|---|
-| `ci/productivity-app-ci-plan` | `repo:Rithun-C/tethrix:pull_request`, `repo:Rithun-C/tethrix:ref:refs/heads/main` |
-| `ci/productivity-app-ci-deploy` | `repo:Rithun-C/tethrix:environment:production` |
+| `ci/productivity-app-ci-plan` | `repo:Rithun-C@141650774/tethrix@1458684613:pull_request`, `repo:Rithun-C@141650774/tethrix@1458684613:ref:refs/heads/main` |
+| `ci/productivity-app-ci-deploy` | `repo:Rithun-C@141650774/tethrix@1458684613:environment:production` |
 
 Both pin `aud = sts.amazonaws.com` and allow sessions of at most one hour. The GitHub
 environment `production` accepts only `main` and needs the owner's approval.
@@ -121,9 +121,11 @@ no item access, `*` only for the actions above, the boundary condition, and the 
   in `infra/cicd/` (owner applies), then the pipeline can manage it.
 - The first apply of `infra/app/` after this change must be done by the owner, because
   it adds the boundary to the Lambda role (`docs/runbooks/cicd-setup.md`).
-- GitHub's `sub` uses names. If the GitHub account were renamed and someone took the old
-  name, their repo would match. Low risk; the B6 theory note covers pinning to the
-  numeric repository ID.
+- GitHub gives this repo "immutable subjects": the owner and repository in `sub` carry
+  their numeric IDs (`Rithun-C@141650774/tethrix@1458684613`). If the account were
+  renamed and someone registered the old name, their tokens would still not match.
+  Found 2026-12-07 when the first plan was refused (F-032); the IDs are public, not
+  secrets. `gh api repos/Rithun-C/tethrix/actions/oidc/customization/sub` shows the format.
 
 ## What I learned
 

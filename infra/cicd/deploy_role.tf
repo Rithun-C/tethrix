@@ -17,13 +17,14 @@
 # deploy, not IAM.
 
 data "aws_iam_policy_document" "deploy_trust" {
+  #checkov:skip=CKV_AWS_358:The check predates GitHub immutable subjects (repo:owner@id/repo@id) and rejects the @IDs. The values are exact, with no wildcards, and make test-infra asserts them (F-032).
   statement {
     sid     = "GitHubProductionEnvironment"
     actions = ["sts:AssumeRoleWithWebIdentity"]
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.github_provider_arn]
     }
 
     condition {
@@ -35,7 +36,7 @@ data "aws_iam_policy_document" "deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.github_oidc_host}:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.deploy_environment}"]
+      values   = ["${var.github_subject_prefix}:environment:${var.deploy_environment}"]
     }
   }
 }
@@ -46,6 +47,8 @@ resource "aws_iam_role" "deploy" {
   description          = "GitHub Actions: push the image and apply infra/app, environment production only (B6, ADR-0008)."
   assume_role_policy   = data.aws_iam_policy_document.deploy_trust.json
   max_session_duration = 3600
+
+  depends_on = [aws_iam_openid_connect_provider.github]
 }
 
 data "aws_iam_policy_document" "deploy_write" {
@@ -142,7 +145,7 @@ data "aws_iam_policy_document" "deploy_write" {
     condition {
       test     = "StringEquals"
       variable = "iam:PermissionsBoundary"
-      values   = [aws_iam_policy.workload_boundary.arn]
+      values   = [local.workload_boundary_arn]
     }
   }
 
@@ -316,8 +319,8 @@ data "aws_iam_policy_document" "deploy_deny" {
     resources = [
       local.ci_roles_arn,
       local.ci_policies_arn,
-      aws_iam_policy.workload_boundary.arn,
-      aws_iam_openid_connect_provider.github.arn,
+      local.workload_boundary_arn,
+      local.github_provider_arn,
     ]
   }
 

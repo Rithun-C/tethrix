@@ -53,4 +53,12 @@ locals {
   ]
 
   github_oidc_host = "token.actions.githubusercontent.com"
+
+  # ARNs of resources in this stack, built from their names instead of read from the
+  # resources. A policy that reads aws_iam_policy.x.arn waits until x's pending changes
+  # are applied, so every plan that changes x also shows that policy as changing, with
+  # "known after apply" (seen 2026-12-06). Names are fixed, so the ARNs are known in
+  # advance. The resources below use exactly these names; depends_on keeps the order.
+  workload_boundary_arn = "${local.prefix}:iam::${local.account_id}:policy/${var.project}-workload-boundary"
+  github_provider_arn   = "${local.prefix}:iam::${local.account_id}:oidc-provider/${local.github_oidc_host}"
 }

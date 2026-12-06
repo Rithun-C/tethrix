@@ -1,7 +1,7 @@
 # Design: bolt B6, CI/CD
 
 - Status: Design approved 2026-12-06 with all recommendations (section 8). Pull request 1
-  written (section 14)
+  merged and set up (sections 14, 15). Pull request 2 written (section 16)
 - Tasks: B6-01 to B6-08
 - Security requirements: SR-71 (OIDC roles, plan and apply split), SR-82 (scanner
   gates), SR-83 (actions pinned by SHA)
@@ -34,7 +34,7 @@ The manual runbook stays as the fallback (for example if GitHub is down).
 |---|---|
 | OIDC federation | AWS trusts tokens signed by GitHub. A workflow run asks GitHub for a token that says "I am repo X, branch Y, environment Z", hands it to AWS STS, and gets temporary credentials for one role. No stored key exists to steal |
 | OIDC provider (IAM) | The IAM resource that tells AWS to trust GitHub's tokens (`token.actions.githubusercontent.com`) |
-| Subject claim (`sub`) | The part of GitHub's token that says where the run comes from, for example `repo:Rithun-C/tethrix:environment:production`. The role's trust policy accepts only exact values |
+| Subject claim (`sub`) | The part of GitHub's token that says where the run comes from, for example `repo:Rithun-C@141650774/tethrix@1458684613:environment:production` (GitHub adds the numeric IDs of the account and repo). The role's trust policy accepts only exact values |
 | GitHub environment | A named deploy target in the repo settings (here `production`) with rules: only the `main` branch, and a required reviewer who must approve each deploy |
 | Plan role / deploy role | Two IAM roles. The plan role can only read; the deploy role can change the app's resources, and only a run in the `production` environment can use it |
 | Permissions boundary | A ceiling attached to an IAM role. The role can never do more than the boundary allows, whatever its own policies say. Used here so the deploy role cannot create a role more powerful than the app needs |
@@ -99,8 +99,9 @@ If the roles lived in `infra/app/`, the deploy role would apply changes to itsel
 
 - OIDC provider for `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
 - Plan role trust: `aud = sts.amazonaws.com` and `sub` exactly one of
-  `repo:Rithun-C/tethrix:pull_request` or `repo:Rithun-C/tethrix:ref:refs/heads/main`.
-- Deploy role trust: `sub` exactly `repo:Rithun-C/tethrix:environment:production`.
+  `repo:Rithun-C@141650774/tethrix@1458684613:pull_request` or `repo:Rithun-C@141650774/tethrix@1458684613:ref:refs/heads/main`
+  (immutable subjects, see section 16).
+- Deploy role trust: `sub` exactly `repo:Rithun-C@141650774/tethrix@1458684613:environment:production`.
   The environment only accepts the `main` branch and needs the owner's approval, so
   three things must all hold: this repo, `main`, approved.
 - Maximum session 1 hour.
@@ -305,9 +306,8 @@ flowchart LR
 - `workflow_run` runs the workflow file from `main`, not from the pull request. That is
   the safe behaviour, but it means a change to `deploy.yml` takes effect only after it
   is merged.
-- GitHub's default `sub` uses the repo and owner names. If the account were renamed and
-  someone took the old name, their repo would match. Low risk; the theory note covers
-  pinning to the numeric repository ID instead.
+- GitHub's `sub` could have used only names, so a renamed account's old name could be
+  taken. Resolved: this repo uses immutable subjects with numeric IDs (section 16, F-032).
 - Approving your own deployment is allowed by default for a single-person repo; "prevent
   self-review" must stay off, or nobody could approve.
 
@@ -386,3 +386,79 @@ Then pull request 2: `plan.yml` and `deploy.yml`.
   in the runbook's step 3).
 - Next for the owner: merge, apply `infra/cicd` again (2 policies updated in place),
   rerun step 3 (expect `[]` and the known trust lines), then steps 4 to 6.
+- Owner finished the setup 2026-12-06: `infra/cicd` applied again after #48, step 3
+  clean apart from F-031, `make ci-role-checks` all PASS ("all looks good"), environment
+  `production` (reviewer Rithun-C, `main` only) and secret `AWS_ACCOUNT_ID` set.
+
+## 16. Build notes: pull request 2, workflows (2026-12-06)
+
+Branch `b6/workflows`. Nothing deployed.
+
+### Files written
+
+- `.github/workflows/plan.yml`: plan for the owner's pull requests that touch `app/`,
+  `infra/app/` or `infra/modules/`; plan role; summary only.
+- `.github/workflows/deploy.yml`: `plan` (plan role, decides what to deploy) ->
+  `deploy` (environment `production`, arm64 runner, deploy role: `make push-backend`,
+  plan again with `--expect`, apply) -> `smoke` (plan role, `make smoke`). Starts after
+  static-checks passes on a push to main, or by hand with an optional `image_tag` for
+  rollback.
+- `.github/workflows/oidc-checks.yml`: the trust negative tests of section 6, started by
+  hand on main and on a test branch.
+- `scripts/ci-terraform.sh`: `init` (bucket name from the secret) and `plan` (summary
+  table, fingerprint, `--lock`, `--expect`).
+- `docs/runbooks/deploy-pipeline.md`: approving, reading the summary, failures, trust
+  checks, first pipeline deploy.
+- `infra/cicd`: the policies build the boundary's and the GitHub provider's ARNs from
+  their names (`locals.tf`), so a change to the boundary no longer makes the deploy
+  policies show as "known after apply". The roles `depends_on` the provider.
+- Provider lock files of every stack now hold hashes for `darwin_arm64`, `linux_amd64`
+  and `linux_arm64`. Without them, `terraform init` on a Linux runner adds its own hash,
+  the tree is no longer clean, and `make push-backend` refuses to run.
+
+### Pinned versions
+
+- `aws-actions/configure-aws-credentials` v6.3.0 (2026-09-15), commit
+  `e1253824e5c10ff9df46874f81ed3ec929e19cfd`. v6.3.1 (2026-11-25) and v6.3.2 are younger
+  than 14 days.
+- Every AWS step: `mask-aws-account-id: true`, `allowed-account-ids` set to the secret
+  (the action refuses any other account), `role-skip-session-tagging: true` (the trust
+  policies allow only `sts:AssumeRoleWithWebIdentity`, not `sts:TagSession`), sessions
+  of 15 minutes for the plan role and 60 for the deploy role.
+
+### What differs from the design
+
+- Smoke runs in its own job on an x86 runner with the plan role, not in the deploy job.
+  It only reads outputs and sends HTTP requests, so it does not need write rights, and
+  the x86 image has `dig` and `host`, which `smoke.sh` uses.
+- The "skip docs-only merges" check compares with the commit that is running in Lambda
+  now, so two quick merges are compared with what is really deployed, not with the
+  previous merge.
+- `oidc-checks.yml` added: section 6 described the trust tests, this makes them a
+  button.
+- Semgrep (`workflow-run-target-code-checkout`) flagged the first draft, which checked
+  out `workflow_run.head_sha`. Checking out a commit named by the triggering event is the
+  "pwn request" pattern. The job condition already required a push to main, but a fork's
+  branch can be called `main`, so the pattern is gone: the plan job checks out
+  `github.sha` (main as it is now) and deploys only if that is exactly the commit that
+  static-checks passed; otherwise a newer run deploys it. The triggering run must also
+  come from this repository.
+
+### First run
+
+- `plan.yml` on #49 stopped with a startup failure: the repo allows only listed actions
+  (B1), and `aws-actions/configure-aws-credentials` was not on the list. Added to the
+  setup runbook's step 5 and to `docs/runbooks/repo-and-ci.md`; the owner adds it.
+- Second run (2026-12-07): the action started, and AWS refused the plan role. GitHub
+  uses "immutable subjects" for this repo: the token's `sub` is
+  `repo:Rithun-C@141650774/tethrix@1458684613:pull_request`, with the numeric IDs of
+  the account and the repo, not `repo:Rithun-C/tethrix:pull_request`. The trust
+  policies now use that prefix (variable `github_subject_prefix`). This also closes the
+  "renamed account" risk of section 13. The owner applies `infra/cicd` (2 trust
+  policies change). F-032.
+
+### Not checked, because Claude has no AWS access
+
+- Everything that needs AWS: the first real plan in CI (does the read policy cover every
+  call?), the arm64 build on GitHub's runner, the apply with the deploy policy. The
+  first deploy is the test; failures name the missing action.
