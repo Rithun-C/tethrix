@@ -154,6 +154,7 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-11-21 | App name is Tethrix. Logo and palette (violet `#7C3AED`, ink `#111015`) from the owner's logo canvas; font Sansation (owner's choice 2026-11-22, self-hosted, also in the wordmark); design tokens in `styles.css` (`docs/brand.md`). Terraform names stay `productivity-app`. The owner will provide the component library design |
 | 2026-11-21 | GoDaddy lifted the hold on `satrix.in`. Domain switch approved with all recommendations (`docs/bolts/domain-switch.md`): `use_custom_domain = true`, default address off in a second apply, Cognito prefix domain kept, no HSTS preload, CAA kept. Route 53 zone adds 0.50 USD a month |
 | 2026-11-20 | B4 closed: Cognito Lite sign-in with authenticator app on AWS, JWT authorizer plus FastAPI checks, admin-created accounts. Journal entry and Cost Log balances carried over as owner tasks |
+| 2026-12-06 | B5 closed: todos on DynamoDB with IDOR tests, Satrix UI, deployed `c2ef066`. Theory answers, journal entries (B1 to B5) and Cost Log balances carried over as owner tasks |
 | 2026-12-06 | A High or Critical advisory whose fix is younger than 14 days, and cannot be reached, is accepted with an end date instead of breaking the cooldown: npm in `app/frontend/npm-audit-ignore.json` (new gate `scripts/npm-audit-gate.mjs`), Trivy in `.trivyignore.yaml` (F-026, F-027). Dependabot cooldown raised to 14 days |
 
 ## Open decisions
@@ -366,7 +367,10 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
   theory note `docs/theory/dynamodb-keys-gsis-capacity.md`, F-024 and F-025, deploy
   record, Cost Log row, tracker. Waiting for the owner's theory answers, journal entry
   and approval to close B5. Next: B6 (CI/CD) design, when the owner says so.
-- 2026-12-06: Dependency updates written on branch `deps/2026-12`: fastapi 0.165.0,
+- 2026-12-06: B5 closed and approved by the owner. Carried over as owner tasks: theory
+  answers (`docs/theory/dynamodb-keys-gsis-capacity.md`), journal entries B1 to B5, Cost
+  Log balances.
+- 2026-12-06: Dependency updates merged (#46, `78c069f`): fastapi 0.165.0,
   pydantic-settings, python-ulid 4.2.0, httpx2, ruff, eslint 10.15.0 with
   typescript-eslint 8.73.0 (F-018 fixed), vite, @vitejs/plugin-react, jsdom, prettier.
   New advisories had turned main's CI red: filelock fixed (F-028); cross-spawn accepted
@@ -375,3 +379,4 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
   under the 14-day rule: Python base rebuild #41 (fixes F-015) and node 26.13.1 #29 from
   2026-12-08, mock-oauth2-server 7.0.2 #31 (major) from 2026-12-08, cross-spawn 7.1.1
   from 2026-12-12, minimatch 11.0.10 from 2026-12-14, uv 0.13.13 #40 from 2026-12-18.
+  Next: B6 (CI/CD) design, when the owner says so.
