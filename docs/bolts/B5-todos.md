@@ -1,7 +1,7 @@
 # Design: bolt B5, Todos
 
-- Status: Deployed 2026-11-22 (`c2ef066`, smoke passed, owner: "todos work"). Waiting for
-  the owner's answers to the theory questions, the journal entry and approval to close.
+- Status: Done, approved by the owner 2026-12-06. Deployed 2026-11-22 (`c2ef066`, smoke
+  passed, owner: "todos work").
   Approved 2026-11-22 with decisions 1, 3 (component library provided), 5 and 6 as
   recommended; decision 2 the other way (`python-ulid`); decision 4 the other way
   (optimistic updates). See section 8
@@ -381,3 +381,9 @@ Branch `b5/frontend`. #25 (pull request 1) merged first.
   done for todos, continuing with habits, journal and pages.
 - Still open for the owner: answers to the theory questions, the B5 journal entry (plus
   B1 to B4), and the Cost Log balances.
+
+### Closed
+
+B5 closed and approved by the owner on 2026-12-06. Carried over as owner tasks: answers
+to the theory questions (`docs/theory/dynamodb-keys-gsis-capacity.md` section 11), the
+journal entries (B1 to B5) and the Cost Log balances.
