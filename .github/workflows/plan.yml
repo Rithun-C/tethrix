@@ -1,0 +1,66 @@
+# Terraform plan for pull requests that change the app or its infrastructure (B6-03).
+# Shows what a merge would change in AWS, before anyone merges. Informational: it is
+# not part of all-checks, so the branch rule does not depend on it.
+#
+# Safety rules for this file (ADR-0008, T-044, T-045):
+# - Trigger is pull_request, never pull_request_target.
+# - Runs only for branches of this repo. Forks and Dependabot get no OIDC token and no
+#   secrets anyway; the job condition makes that explicit.
+# - The plan role can only read: the app's settings and state, never items, no lock.
+# - The plan is shown in the log (account ID masked by GitHub) and as a list of changed
+#   resources on the summary page. Never as a comment, never as a downloadable file.
+# - Third-party actions pinned by commit SHA.
+
+name: plan
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "infra/app/**"
+      - "infra/modules/**"
+      - "scripts/ci-terraform.sh"
+      - ".github/workflows/plan.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # ask GitHub for the OIDC token that AWS checks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the pinned Terraform version
+        run: grep '^TERRAFORM_VERSION=' tools/versions.env >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Get read-only AWS credentials (plan role)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ci/productivity-app-ci-plan
+          role-session-name: plan-pr-${{ github.event.pull_request.number }}
+          role-duration-seconds: 900
+          role-skip-session-tagging: true
+          aws-region: us-east-1
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+      - name: Terraform plan with this pull request's commit as the image
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
+        run: |
+          scripts/ci-terraform.sh init
+          scripts/ci-terraform.sh plan "$IMAGE_TAG"

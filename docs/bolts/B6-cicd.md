@@ -1,7 +1,7 @@
 # Design: bolt B6, CI/CD
 
 - Status: Design approved 2026-12-06 with all recommendations (section 8). Pull request 1
-  written (section 14)
+  merged and set up (sections 14, 15). Pull request 2 written (section 16)
 - Tasks: B6-01 to B6-08
 - Security requirements: SR-71 (OIDC roles, plan and apply split), SR-82 (scanner
   gates), SR-83 (actions pinned by SHA)
@@ -386,3 +386,66 @@ Then pull request 2: `plan.yml` and `deploy.yml`.
   in the runbook's step 3).
 - Next for the owner: merge, apply `infra/cicd` again (2 policies updated in place),
   rerun step 3 (expect `[]` and the known trust lines), then steps 4 to 6.
+- Owner finished the setup 2026-12-06: `infra/cicd` applied again after #48, step 3
+  clean apart from F-031, `make ci-role-checks` all PASS ("all looks good"), environment
+  `production` (reviewer Rithun-C, `main` only) and secret `AWS_ACCOUNT_ID` set.
+
+## 16. Build notes: pull request 2, workflows (2026-12-06)
+
+Branch `b6/workflows`. Nothing deployed.
+
+### Files written
+
+- `.github/workflows/plan.yml`: plan for the owner's pull requests that touch `app/`,
+  `infra/app/` or `infra/modules/`; plan role; summary only.
+- `.github/workflows/deploy.yml`: `plan` (plan role, decides what to deploy) ->
+  `deploy` (environment `production`, arm64 runner, deploy role: `make push-backend`,
+  plan again with `--expect`, apply) -> `smoke` (plan role, `make smoke`). Starts after
+  static-checks passes on a push to main, or by hand with an optional `image_tag` for
+  rollback.
+- `.github/workflows/oidc-checks.yml`: the trust negative tests of section 6, started by
+  hand on main and on a test branch.
+- `scripts/ci-terraform.sh`: `init` (bucket name from the secret) and `plan` (summary
+  table, fingerprint, `--lock`, `--expect`).
+- `docs/runbooks/deploy-pipeline.md`: approving, reading the summary, failures, trust
+  checks, first pipeline deploy.
+- `infra/cicd`: the policies build the boundary's and the GitHub provider's ARNs from
+  their names (`locals.tf`), so a change to the boundary no longer makes the deploy
+  policies show as "known after apply". The roles `depends_on` the provider.
+- Provider lock files of every stack now hold hashes for `darwin_arm64`, `linux_amd64`
+  and `linux_arm64`. Without them, `terraform init` on a Linux runner adds its own hash,
+  the tree is no longer clean, and `make push-backend` refuses to run.
+
+### Pinned versions
+
+- `aws-actions/configure-aws-credentials` v6.3.0 (2026-09-15), commit
+  `e1253824e5c10ff9df46874f81ed3ec929e19cfd`. v6.3.1 (2026-11-25) and v6.3.2 are younger
+  than 14 days.
+- Every AWS step: `mask-aws-account-id: true`, `allowed-account-ids` set to the secret
+  (the action refuses any other account), `role-skip-session-tagging: true` (the trust
+  policies allow only `sts:AssumeRoleWithWebIdentity`, not `sts:TagSession`), sessions
+  of 15 minutes for the plan role and 60 for the deploy role.
+
+### What differs from the design
+
+- Smoke runs in its own job on an x86 runner with the plan role, not in the deploy job.
+  It only reads outputs and sends HTTP requests, so it does not need write rights, and
+  the x86 image has `dig` and `host`, which `smoke.sh` uses.
+- The "skip docs-only merges" check compares with the commit that is running in Lambda
+  now, so two quick merges are compared with what is really deployed, not with the
+  previous merge.
+- `oidc-checks.yml` added: section 6 described the trust tests, this makes them a
+  button.
+- Semgrep (`workflow-run-target-code-checkout`) flagged the first draft, which checked
+  out `workflow_run.head_sha`. Checking out a commit named by the triggering event is the
+  "pwn request" pattern. The job condition already required a push to main, but a fork's
+  branch can be called `main`, so the pattern is gone: the plan job checks out
+  `github.sha` (main as it is now) and deploys only if that is exactly the commit that
+  static-checks passed; otherwise a newer run deploys it. The triggering run must also
+  come from this repository.
+
+### Not checked, because Claude has no AWS access
+
+- Everything that needs AWS: the first real plan in CI (does the read policy cover every
+  call?), the arm64 build on GitHub's runner, the apply with the deploy policy. The
+  first deploy is the test; failures name the missing action.

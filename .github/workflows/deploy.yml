@@ -1,0 +1,255 @@
+# Deploy the app (B6-04, ADR-0008). Three jobs:
+#
+#   plan    read-only plan role. Decides whether anything needs deploying, plans, and
+#           shows the changed resources and a fingerprint on the summary page.
+#   deploy  environment "production": waits for the owner's approval. Then, with the
+#           deploy role: build the arm64 image, scan it, push it, plan again, stop if
+#           the fingerprint differs from the approved plan, apply.
+#   smoke   read-only plan role again: `make smoke` against the live app.
+#
+# Starts by itself when static-checks has passed on a push to main, or by hand
+# ("Run workflow") to redeploy main or roll back to an older image (image_tag).
+#
+# Safety rules for this file (ADR-0008, T-005, T-044, T-045, T-046):
+# - workflow_run always runs this file as it is on main, never a pull request's copy.
+#   It acts only for a static-checks run that passed on a push to main.
+# - Only the deploy job can get the deploy role: its OIDC subject is
+#   environment:production, which accepts only main and needs the owner's approval.
+# - Every job asks only for the permissions it needs. No long-lived AWS keys.
+# - Values from the event go through env, never straight into a script.
+# - Third-party actions pinned by commit SHA.
+
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [static-checks]
+    types: [completed]
+    branches: [main]
+  # checkov:skip=CKV_GHA_7:The single input is a rollback target (an image already in ECR), checked against ^[0-9a-f]{40}$ and against ECR before use; the code built is always main (B6-07).
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Roll back: the 40-character commit ID of an image still in ECR. Leave empty to redeploy main."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# One deploy at a time. A deploy that has started is never cancelled halfway; a newer
+# run waits (and replaces an older one that is still waiting for approval).
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  FUNCTION: productivity-app-api
+  REPOSITORY: productivity-app-backend
+
+jobs:
+  plan:
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository)
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      sha: ${{ steps.decide.outputs.sha }}
+      image_tag: ${{ steps.decide.outputs.image_tag }}
+      build: ${{ steps.decide.outputs.build }}
+      needed: ${{ steps.decide.outputs.needed }}
+      fingerprint: ${{ steps.plan.outputs.fingerprint }}
+    steps:
+      # Always main as it is now (github.sha), never a commit named by the triggering
+      # event: checking out an event's commit is how "pwn request" attacks run a pull
+      # request's code with secrets. The next step deploys only if this is exactly the
+      # commit that static-checks passed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the history, to compare with the commit running now
+          persist-credentials: false
+      - name: Read the pinned Terraform version
+        run: grep '^TERRAFORM_VERSION=' tools/versions.env >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Get read-only AWS credentials (plan role)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ci/productivity-app-ci-plan
+          role-session-name: deploy-plan-${{ github.run_id }}
+          role-duration-seconds: 900
+          role-skip-session-tagging: true
+          aws-region: us-east-1
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+
+      # What to deploy:
+      # - by hand with image_tag: that existing image (rollback), nothing built
+      # - otherwise: this commit's image, built unless ECR already has it
+      # A merge that changes nothing under app/ or infra/ since the commit running now
+      # (docs only) deploys nothing, so it uses no image slot in ECR.
+      - name: Decide what to deploy
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          CHECKED_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_TAG: ${{ github.event.inputs.image_tag }}
+        run: |
+          has_image() {
+            aws ecr describe-images --repository-name "$REPOSITORY" \
+              --image-ids imageTag="$1" >/dev/null 2>&1
+          }
+          running=$(aws lambda get-function --function-name "$FUNCTION" \
+            --query Code.ImageUri --output text | sed 's/.*://')
+          echo "Running now: ${running:0:7}. This commit: ${SHA:0:7}."
+
+          needed=true; tag=""; build=false
+          if [ "$EVENT" = "workflow_run" ] && [ "$CHECKED_SHA" != "$SHA" ]; then
+            # A newer commit reached main after static-checks started; its own run
+            # deploys it once its checks pass.
+            needed=false
+            echo "Main has moved on to ${SHA:0:7}; this run checked ${CHECKED_SHA:0:7}. Leaving it to the newer run."
+          fi
+          if [ "$needed" = false ]; then
+            :
+          elif [ -n "$INPUT_TAG" ]; then
+            if ! [[ "$INPUT_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::image_tag must be a full 40-character commit ID."; exit 1
+            fi
+            if ! has_image "$INPUT_TAG"; then
+              echo "::error::ECR has no image ${INPUT_TAG:0:7}. Only the last three images are kept."; exit 1
+            fi
+            tag="$INPUT_TAG"; build=false
+            echo "Rollback to the existing image ${tag:0:7}."
+          else
+            tag="$SHA"
+            if has_image "$tag"; then build=false; else build=true; fi
+            if [ "$EVENT" = "workflow_run" ] \
+              && git cat-file -e "${running}^{commit}" 2>/dev/null \
+              && git diff --quiet "$running" "$SHA" -- app infra/app infra/modules; then
+              needed=false
+              echo "Nothing under app/ or infra/ changed since ${running:0:7}: nothing to deploy."
+            fi
+          fi
+          {
+            echo "sha=$SHA"
+            echo "image_tag=$tag"
+            echo "build=$build"
+            echo "needed=$needed"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$needed" = false ]; then
+            echo "### Nothing to deploy from this run (reason in the step log)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Terraform plan
+        id: plan
+        if: steps.decide.outputs.needed == 'true'
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          IMAGE_TAG: ${{ steps.decide.outputs.image_tag }}
+        run: |
+          scripts/ci-terraform.sh init
+          scripts/ci-terraform.sh plan "$IMAGE_TAG"
+          echo "Approve in the deploy job if this is what you expect." >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.needed == 'true'
+    environment: production # waits for the owner's approval; main only
+    runs-on: ubuntu-24.04-arm # arm64, like Lambda: the image builds natively
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - name: Read the pinned Terraform version
+        run: grep '^TERRAFORM_VERSION=' tools/versions.env >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Get deploy credentials (deploy role)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ci/productivity-app-ci-deploy
+          role-session-name: deploy-${{ github.run_id }}
+          role-duration-seconds: 3600
+          role-skip-session-tagging: true
+          aws-region: us-east-1
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+      - name: Connect Terraform to the state
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+        run: scripts/ci-terraform.sh init
+
+      # The same make target as on the laptop: React build inside the image, Trivy scan
+      # of the exact image, push with the commit ID as the tag.
+      - name: Build, scan and push the image
+        if: needs.plan.outputs.build == 'true'
+        run: make push-backend
+
+      - name: Plan again and compare with the approved plan
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          IMAGE_TAG: ${{ needs.plan.outputs.image_tag }}
+          APPROVED: ${{ needs.plan.outputs.fingerprint }}
+        run: scripts/ci-terraform.sh plan "$IMAGE_TAG" --lock --expect "$APPROVED"
+
+      - name: Apply
+        run: terraform -chdir=infra/app apply -input=false -no-color tfplan
+
+  smoke:
+    needs: [plan, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - name: Read the pinned Terraform version
+        run: grep '^TERRAFORM_VERSION=' tools/versions.env >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      # Smoke only reads Terraform's outputs and sends HTTP requests: the read-only role.
+      - name: Get read-only AWS credentials (plan role)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/ci/productivity-app-ci-plan
+          role-session-name: deploy-smoke-${{ github.run_id }}
+          role-duration-seconds: 900
+          role-skip-session-tagging: true
+          aws-region: us-east-1
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+      - name: Smoke and negative tests
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+        run: |
+          scripts/ci-terraform.sh init
+          make smoke
+      - name: Record
+        env:
+          SHA: ${{ needs.plan.outputs.image_tag }}
+        run: echo "### Deployed \`${SHA:0:7}\`, smoke passed" >> "$GITHUB_STEP_SUMMARY"

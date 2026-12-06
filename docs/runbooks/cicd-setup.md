@@ -223,3 +223,8 @@ deleted while the Lambda role still uses it.
 
 | Date | Step | Result |
 |---|---|---|
+| 2026-12-06 | 1 | `infra/cicd` applied (owner) |
+| 2026-12-06 | 2 | Boundary on the Lambda role applied (owner) |
+| 2026-12-06 | 3 | First run: 4 `ERROR INVALID_ACTION` (F-030), fixed in #48 and applied again (2 policies really changed; the deploy policies showed as changing only because they read the boundary's ARN, fixed in B6 PR 2). Trust policies: the known warning and suggestion (F-031) |
+| 2026-12-06 | 3, 4 | Rerun after #48; `make ci-role-checks`: owner, "all looks good" |
+| 2026-12-06 | 5 | Environment `production`: reviewer Rithun-C, custom branch policies, branches `["main"]`; secret `AWS_ACCOUNT_ID` set |

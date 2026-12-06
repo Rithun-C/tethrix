@@ -12,7 +12,7 @@ data "aws_iam_policy_document" "plan_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.github_provider_arn]
     }
 
     condition {
@@ -39,6 +39,10 @@ resource "aws_iam_role" "plan" {
   description          = "GitHub Actions: terraform plan for infra/app. Read only (B6, ADR-0008)."
   assume_role_policy   = data.aws_iam_policy_document.plan_trust.json
   max_session_duration = 3600
+
+  # The trust policy names the provider by its ARN (locals.tf); IAM refuses a trust
+  # policy whose provider does not exist yet.
+  depends_on = [aws_iam_openid_connect_provider.github]
 }
 
 # Managed policies, not inline ones: a role's inline policies share one 10,240-character
