@@ -22,7 +22,7 @@ FROM scratch AS frontend-dist
 # Released by AWS (github.com/aws/aws-lambda-web-adapter) on 2026-09-18.
 FROM public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0@sha256:17cfd08eff1dfea3f6a9a1e9c65fdac80aa4919b6085e746615530f43f57d2f1 AS lambda-adapter
 
-FROM python:3.12.16-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS python-base
+FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-base
 
 # PYTHONDONTWRITEBYTECODE: no .pyc files; the file system is read-only when running.
 # PYTHONUNBUFFERED: log lines appear at once instead of waiting in a buffer.
