@@ -28,3 +28,27 @@ vulnerabilities:
   - id: CVE-2026-107891
     statement: "F-017: fixed in Alpine, waiting for a rebuilt nginx image; lab-only image, not reachable from requests"
     expired_at: 2026-12-15
+
+  # F-027. OpenSSL and zstd in the Debian layer of the python:3.12-slim base image.
+  # Debian has fixed packages, but no rebuilt base image contains them yet (the rebuild
+  # in Dependabot #41 still has all three). The OpenSSL bugs are in its QUIC code: the
+  # app makes no QUIC connections (boto3 uses TLS over TCP, and inbound TLS ends at API
+  # Gateway). Python 3.12 has no zstd module, so nothing in the app calls libzstd.
+  # Ends by itself: Dependabot proposes a rebuilt base image and these entries go.
+  - id: CVE-2026-107494
+    statement: "F-027: OpenSSL QUIC denial of service; the app uses no QUIC; waiting for a rebuilt python base image"
+    expired_at: 2027-01-06
+  - id: CVE-2026-124709
+    statement: "F-027: OpenSSL QUIC memory leak; same reasoning as CVE-2026-107494"
+    expired_at: 2027-01-06
+  - id: CVE-2026-124851
+    statement: "F-027: zstd information disclosure; Python 3.12 does not use libzstd; waiting for a rebuilt python base image"
+    expired_at: 2027-01-06
+
+  # F-029. BusyBox in the Alpine layer of the nginx-unprivileged base image, used only by
+  # the frontend "static" image (Kubernetes lab and local checks; it never runs in AWS).
+  # Alpine has a fixed package; no rebuilt nginx image has it yet (last rebuild
+  # 2026-10-19). nginx serves files and never runs BusyBox commands for a request.
+  - id: CVE-2026-140044
+    statement: "F-029: BusyBox in the lab-only nginx image; not reachable from requests; waiting for a rebuilt nginx image"
+    expired_at: 2027-01-06

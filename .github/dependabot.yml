@@ -1,8 +1,9 @@
 # Dependabot opens a pull request when a pinned dependency has a newer version.
 # Its pull requests pass through the same CI checks as ours.
 #
-# cooldown: wait a week after a release before proposing it. Most malicious releases
-# are found and removed within days.
+# cooldown: wait two weeks after a release before proposing it (owner's rule since
+# 2026-11-20, docs/dependency-policy.md). Most malicious releases are found and removed
+# within days.
 
 version: 2
 updates:
@@ -11,7 +12,7 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 14
 
   # Base images in the backend Dockerfile (Python, uv).
   - package-ecosystem: docker
@@ -19,7 +20,7 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 14
     ignore:
       # Stay on Python 3.12 (owner's decision, B2). Patch updates and rebuilt images
       # of 3.12 are still proposed; 3.13 and later are not.
@@ -32,7 +33,7 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 14
 
   # Python packages in pyproject.toml and uv.lock.
   - package-ecosystem: uv
@@ -40,7 +41,7 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 14
 
   # Base images in the frontend Dockerfile (Node, nginx).
   - package-ecosystem: docker
@@ -48,7 +49,7 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 14
     ignore:
       # Stay on Node 26, the current LTS line. A new major version is a decision,
       # not an automatic update.
@@ -61,7 +62,7 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 14
     ignore:
       # TypeScript 7 is not accepted by typescript-eslint yet (B2 build notes).
       - dependency-name: typescript

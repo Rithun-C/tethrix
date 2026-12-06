@@ -61,11 +61,17 @@ against the registry before it is added.
 ## 3. Updates
 
 - Dependabot opens pull requests once a week (`.github/dependabot.yml`): GitHub Actions
-  now; Docker, uv and npm from B2. It waits 7 days after a release.
+  now; Docker, uv and npm from B2. It waits 14 days after a release (was 7 until
+  2026-12-06).
 - A Dependabot pull request passes the same CI checks as any other. Read the release
   notes before merging. Never merge a red pull request.
 - Security alerts (Dependabot alerts on GitHub) are handled within a week for High and
   Critical, and logged in `docs/security/findings-log.md`.
+- When a High or Critical advisory has a fix that is younger than 14 days, and the bug
+  cannot be reached, it may be accepted with an end date: Trivy in `.trivyignore.yaml`,
+  npm in `app/frontend/npm-audit-ignore.json` (read by `scripts/npm-audit-gate.mjs`).
+  Every entry has a finding ID, a reason and an end date, and is logged in the findings
+  log. When the date passes the build fails again. Otherwise wait, or ask the owner.
 
 ### Updating a scanner
 
