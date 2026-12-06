@@ -157,6 +157,7 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-12-06 | B5 closed: todos on DynamoDB with IDOR tests, Satrix UI, deployed `c2ef066`. Theory answers, journal entries (B1 to B5) and Cost Log balances carried over as owner tasks |
 | 2026-12-06 | A High or Critical advisory whose fix is younger than 14 days, and cannot be reached, is accepted with an end date instead of breaking the cooldown: npm in `app/frontend/npm-audit-ignore.json` (new gate `scripts/npm-audit-gate.mjs`), Trivy in `.trivyignore.yaml` (F-026, F-027). Dependabot cooldown raised to 14 days |
 | 2026-12-06 | B6 (CI/CD) design approved with all recommendations: roles in a new stack `infra/cicd/` (owner applies only); plan on owner's pull requests, summary only; deploy starts after checks on `main` and waits for the owner's approval (environment `production`); deploy job re-plans and stops if the fingerprint differs; permissions boundary on app roles; no automatic rollback; three pull requests (`docs/bolts/B6-cicd.md`, ADR-0008) |
+| 2026-12-07 | B6 closed: merges to `main` deploy through GitHub Actions with OIDC (no AWS keys), the owner's approval and smoke; GitHub's immutable subjects in the trust policies (F-032). Fast-way rollback drill, theory answers, journal entries (B1 to B6) and Cost Log balances carried over as owner tasks |
 
 ## Open decisions
 
@@ -404,3 +405,9 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
   `b6/close`: `docs/runbooks/rollback.md`, theory note
   `docs/theory/oidc-and-deployments.md`, records. Next: merge, then the rollback drill,
   then the owner's theory answers, journal entry and approval to close B6.
+- 2026-12-07: #50 (pull request 3) and #51 (drill change) merged; #50 deployed nothing
+  (skip path), #51 deployed `8288996`, the revert #52 deployed `5ea5d76` (5 min 16 s,
+  smoke passed). B6 closed and approved by the owner. Carried over as owner tasks:
+  fast-way rollback drill, B6 theory answers, journal entries B1 to B6, Cost Log
+  balances. Next: bolt B7 (Habits), starting with a design proposal, when the owner
+  says so. Dependency pass due from 2026-12-08.
