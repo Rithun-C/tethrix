@@ -16,7 +16,7 @@ dependencies = [
     "pyjwt[crypto]==2.15.1",
     # Todo IDs (B5 decision 2): sortable by creation time. 4.1.0, not 4.2.0: the newer
     # release is younger than 14 days.
-    "python-ulid==4.1.0",
+    "python-ulid==4.2.0",
 ]
 
 [dependency-groups]
