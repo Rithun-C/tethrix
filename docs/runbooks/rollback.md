@@ -107,6 +107,11 @@ know how long each takes.
    to smoke passing. Check that the running image is `4a4c322`.
 3. **Back to main.** Start `deploy` by hand with `image_tag` empty. Expect no build (D's
    image is already in ECR) and the running image back to D.
+
+   Done in a different order on 2026-12-06: the revert (step 4) ran first, so D is no
+   longer on `main`. For the fast way now: start `deploy` by hand with `image_tag` set to
+   D's full commit ID (`8288996...`, still in ECR), then again with `image_tag` empty to
+   return to `main`. ECR keeps three images, so do it before two more deploys push D out.
 4. **Normal way.** Revert D in a pull request (steps above), merge, approve. Note the time
    from merge to smoke passing. Check that the running image is the revert commit.
 5. Record both times in the table below and in the deploy record.
@@ -115,3 +120,6 @@ know how long each takes.
 
 | Date | Way | From, to | Time | Result |
 |---|---|---|---|---|
+| 2026-12-06 | Drill change deployed (#51) | `4a4c322` to `8288996` | 4 min 10 s, merge to smoke passed (static-checks, plan, approval, build, apply, smoke) | Smoke passed |
+| 2026-12-06 | Normal way: revert (#52) | `8288996` to `5ea5d76` | 5 min 16 s, merge to smoke passed; about 2 min 20 s of it waiting for the approval | Smoke passed |
+| - | Fast way: older image by hand | To do (owner task, carried over at B6 close) | | |

@@ -2,7 +2,8 @@
 
 - Status: Design approved 2026-12-06 with all recommendations (section 8). Pull request 1
   merged and set up (sections 14, 15). Pull request 2 merged, first pipeline deploy
-  passed (sections 16, 17). Pull request 3 written; the rollback drill is next
+  passed (sections 16, 17). Pull request 3 merged. Closed and approved by the owner
+  2026-12-07 (section 18)
 - Tasks: B6-01 to B6-08
 - Security requirements: SR-71 (OIDC roles, plan and apply split), SR-82 (scanner
   gates), SR-83 (actions pinned by SHA)
@@ -497,3 +498,13 @@ Branch `b6/workflows`. Nothing deployed.
 - The rollback drill (`docs/runbooks/rollback.md`, "The drill"): Claude prepares the
   harmless change, the owner runs both ways and records the times.
 - Owner: theory answers, journal entry, Cost Log balances, approval.
+
+## 18. Closing (2026-12-07)
+
+- Drill: the drill change (#51) deployed in 4 min 10 s; the revert (#52) rolled it back
+  through the pipeline in 5 min 16 s, smoke passed both times. #50 (docs only) stopped
+  after the plan job with "Nothing to deploy", so the skip path works too.
+- The owner closed B6 with the fast-way drill not yet done.
+- Carried over as owner tasks: the fast-way drill (`docs/runbooks/rollback.md`, step 3
+  note), answers to the theory questions (`docs/theory/oidc-and-deployments.md`
+  section 9), the B6 journal entry (plus B1 to B5), Cost Log balances.
