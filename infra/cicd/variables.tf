@@ -15,14 +15,17 @@ variable "region" {
   }
 }
 
-variable "github_repository" {
-  description = "The GitHub repository, as owner/name, whose workflows may use the CI roles. Public already, not a secret."
+variable "github_subject_prefix" {
+  description = "Start of the OIDC subject GitHub puts in this repo's tokens. Public, not a secret: the account and repository names with their numeric IDs."
   type        = string
-  default     = "Rithun-C/tethrix"
+  # GitHub uses "immutable subjects" for this repo: the owner and repository carry their
+  # numeric IDs, so a renamed or re-registered name can never match. Read it with:
+  #   gh api repos/Rithun-C/tethrix/actions/oidc/customization/sub
+  default = "repo:Rithun-C@141650774/tethrix@1458684613"
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", var.github_repository))
-    error_message = "Use owner/name, with no wildcards."
+    condition     = can(regex("^repo:[A-Za-z0-9-]+@[0-9]+/[A-Za-z0-9._-]+@[0-9]+$", var.github_subject_prefix))
+    error_message = "Use repo:<owner>@<owner id>/<repo>@<repo id>, with no wildcards."
   }
 }
 

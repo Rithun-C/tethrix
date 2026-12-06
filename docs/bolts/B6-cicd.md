@@ -34,7 +34,7 @@ The manual runbook stays as the fallback (for example if GitHub is down).
 |---|---|
 | OIDC federation | AWS trusts tokens signed by GitHub. A workflow run asks GitHub for a token that says "I am repo X, branch Y, environment Z", hands it to AWS STS, and gets temporary credentials for one role. No stored key exists to steal |
 | OIDC provider (IAM) | The IAM resource that tells AWS to trust GitHub's tokens (`token.actions.githubusercontent.com`) |
-| Subject claim (`sub`) | The part of GitHub's token that says where the run comes from, for example `repo:Rithun-C/tethrix:environment:production`. The role's trust policy accepts only exact values |
+| Subject claim (`sub`) | The part of GitHub's token that says where the run comes from, for example `repo:Rithun-C@141650774/tethrix@1458684613:environment:production` (GitHub adds the numeric IDs of the account and repo). The role's trust policy accepts only exact values |
 | GitHub environment | A named deploy target in the repo settings (here `production`) with rules: only the `main` branch, and a required reviewer who must approve each deploy |
 | Plan role / deploy role | Two IAM roles. The plan role can only read; the deploy role can change the app's resources, and only a run in the `production` environment can use it |
 | Permissions boundary | A ceiling attached to an IAM role. The role can never do more than the boundary allows, whatever its own policies say. Used here so the deploy role cannot create a role more powerful than the app needs |
@@ -99,8 +99,9 @@ If the roles lived in `infra/app/`, the deploy role would apply changes to itsel
 
 - OIDC provider for `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
 - Plan role trust: `aud = sts.amazonaws.com` and `sub` exactly one of
-  `repo:Rithun-C/tethrix:pull_request` or `repo:Rithun-C/tethrix:ref:refs/heads/main`.
-- Deploy role trust: `sub` exactly `repo:Rithun-C/tethrix:environment:production`.
+  `repo:Rithun-C@141650774/tethrix@1458684613:pull_request` or `repo:Rithun-C@141650774/tethrix@1458684613:ref:refs/heads/main`
+  (immutable subjects, see section 16).
+- Deploy role trust: `sub` exactly `repo:Rithun-C@141650774/tethrix@1458684613:environment:production`.
   The environment only accepts the `main` branch and needs the owner's approval, so
   three things must all hold: this repo, `main`, approved.
 - Maximum session 1 hour.
@@ -305,9 +306,8 @@ flowchart LR
 - `workflow_run` runs the workflow file from `main`, not from the pull request. That is
   the safe behaviour, but it means a change to `deploy.yml` takes effect only after it
   is merged.
-- GitHub's default `sub` uses the repo and owner names. If the account were renamed and
-  someone took the old name, their repo would match. Low risk; the theory note covers
-  pinning to the numeric repository ID instead.
+- GitHub's `sub` could have used only names, so a renamed account's old name could be
+  taken. Resolved: this repo uses immutable subjects with numeric IDs (section 16, F-032).
 - Approving your own deployment is allowed by default for a single-person repo; "prevent
   self-review" must stay off, or nobody could approve.
 
@@ -449,6 +449,13 @@ Branch `b6/workflows`. Nothing deployed.
 - `plan.yml` on #49 stopped with a startup failure: the repo allows only listed actions
   (B1), and `aws-actions/configure-aws-credentials` was not on the list. Added to the
   setup runbook's step 5 and to `docs/runbooks/repo-and-ci.md`; the owner adds it.
+- Second run (2026-12-07): the action started, and AWS refused the plan role. GitHub
+  uses "immutable subjects" for this repo: the token's `sub` is
+  `repo:Rithun-C@141650774/tethrix@1458684613:pull_request`, with the numeric IDs of
+  the account and the repo, not `repo:Rithun-C/tethrix:pull_request`. The trust
+  policies now use that prefix (variable `github_subject_prefix`). This also closes the
+  "renamed account" risk of section 13. The owner applies `infra/cicd` (2 trust
+  policies change). F-032.
 
 ### Not checked, because Claude has no AWS access
 

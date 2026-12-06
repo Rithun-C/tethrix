@@ -6,6 +6,7 @@
 # them as well (T-044).
 
 data "aws_iam_policy_document" "plan_trust" {
+  #checkov:skip=CKV_AWS_358:The check predates GitHub immutable subjects (repo:owner@id/repo@id) and rejects the @IDs. The values are exact, with no wildcards, and make test-infra asserts them (F-032).
   statement {
     sid     = "GitHubPullRequestsAndMain"
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -26,8 +27,8 @@ data "aws_iam_policy_document" "plan_trust" {
       test     = "StringEquals"
       variable = "${local.github_oidc_host}:sub"
       values = [
-        "repo:${var.github_repository}:pull_request",
-        "repo:${var.github_repository}:ref:refs/heads/main",
+        "${var.github_subject_prefix}:pull_request",
+        "${var.github_subject_prefix}:ref:refs/heads/main",
       ]
     }
   }

@@ -17,6 +17,7 @@
 # deploy, not IAM.
 
 data "aws_iam_policy_document" "deploy_trust" {
+  #checkov:skip=CKV_AWS_358:The check predates GitHub immutable subjects (repo:owner@id/repo@id) and rejects the @IDs. The values are exact, with no wildcards, and make test-infra asserts them (F-032).
   statement {
     sid     = "GitHubProductionEnvironment"
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -35,7 +36,7 @@ data "aws_iam_policy_document" "deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.github_oidc_host}:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.deploy_environment}"]
+      values   = ["${var.github_subject_prefix}:environment:${var.deploy_environment}"]
     }
   }
 }

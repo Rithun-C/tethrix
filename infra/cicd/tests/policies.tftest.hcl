@@ -79,15 +79,15 @@ run "policies" {
   # T-044: the plan role trusts exactly pull requests and main of this repo.
   assert {
     condition = toset(jsondecode(data.aws_iam_policy_document.plan_trust.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == toset([
-      "repo:Rithun-C/tethrix:pull_request",
-      "repo:Rithun-C/tethrix:ref:refs/heads/main",
+      "repo:Rithun-C@141650774/tethrix@1458684613:pull_request",
+      "repo:Rithun-C@141650774/tethrix@1458684613:ref:refs/heads/main",
     ])
     error_message = "The plan role must trust only pull requests and main of this repo, with exact values."
   }
 
   # T-005: the deploy role trusts exactly the production environment of this repo.
   assert {
-    condition     = jsondecode(data.aws_iam_policy_document.deploy_trust.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:Rithun-C/tethrix:environment:production"
+    condition     = jsondecode(data.aws_iam_policy_document.deploy_trust.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:Rithun-C@141650774/tethrix@1458684613:environment:production"
     error_message = "The deploy role must trust only the production environment of this repo."
   }
 
