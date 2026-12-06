@@ -373,3 +373,16 @@ Branch `b6/roles`. Nothing applied: Claude has no AWS access.
 
 Owner: merge, then `docs/runbooks/cicd-setup.md` steps 1 to 6, and report the results.
 Then pull request 2: `plan.yml` and `deploy.yml`.
+
+## 15. Setup, first results (2026-12-06)
+
+- The owner merged #47 and ran the setup runbook to step 3.
+- Access Analyzer found `dynamodb:TransactGetItems` and `dynamodb:TransactWriteItems`
+  in the read policy and the boundary: not IAM actions, so IAM ignored them (F-030). No
+  other tool had caught it: checkov, tflint and Trivy check structure, not IAM's action
+  list. Fixed on branch `b6/fix-actions`, with a `make test-infra` assertion so they
+  cannot come back.
+- Both trust policies got the expected warning and suggestion (F-031, accepted, reasons
+  in the runbook's step 3).
+- Next for the owner: merge, apply `infra/cicd` again (2 policies updated in place),
+  rerun step 3 (expect `[]` and the known trust lines), then steps 4 to 6.

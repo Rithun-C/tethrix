@@ -132,8 +132,6 @@ data "aws_iam_policy_document" "deny_data" {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
       "dynamodb:BatchWriteItem",
-      "dynamodb:TransactGetItems",
-      "dynamodb:TransactWriteItems",
       "dynamodb:PartiQLSelect",
       "dynamodb:PartiQLInsert",
       "dynamodb:PartiQLUpdate",
