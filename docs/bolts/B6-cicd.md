@@ -444,6 +444,12 @@ Branch `b6/workflows`. Nothing deployed.
   static-checks passed; otherwise a newer run deploys it. The triggering run must also
   come from this repository.
 
+### First run
+
+- `plan.yml` on #49 stopped with a startup failure: the repo allows only listed actions
+  (B1), and `aws-actions/configure-aws-credentials` was not on the list. Added to the
+  setup runbook's step 5 and to `docs/runbooks/repo-and-ci.md`; the owner adds it.
+
 ### Not checked, because Claude has no AWS access
 
 - Everything that needs AWS: the first real plan in CI (does the read policy cover every

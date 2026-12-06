@@ -72,7 +72,10 @@ Wait for it to finish green.
    - Secret Protection (secret scanning), and inside it Push protection
 8. Settings > Actions > General:
    - "Allow <you>, and select non-<you>, actions and reusable workflows". Tick "Allow
-     actions created by GitHub". In the list box add `hashicorp/setup-terraform@*`.
+     actions created by GitHub". In the list box add `hashicorp/setup-terraform@*`
+     and, since B6, `aws-actions/configure-aws-credentials@*` (`docs/runbooks/cicd-setup.md`
+     step 5). An action that is not on the list stops the workflow before it starts
+     ("startup failure").
    - Tick "Require actions to be pinned to a full-length commit SHA".
    - Approval for running fork pull request workflows: "Require approval for all
      external contributors".
