@@ -287,6 +287,7 @@ Not part of a normal session: the app is always on. To take everything down:
 
 | Date | Commit | Smoke result | Notes |
 |---|---|---|---|
+| 2026-12-06 | 4a4c322 | 29 passed, 0 failed | First pipeline deploy (B6, #49): plan role planned one change (Lambda image), owner approved, deploy role built on the arm64 runner, Trivy clean, plan again with the same fingerprint, applied 1 change; smoke in the run. Includes the #46 dependency updates. No account ID in the logs |
 | 2026-11-22 | c2ef066 | Passed, 0 failed | B5 todos plus the Tethrix brand (#24, #25, #26): new image, Lambda role gets PutItem and DeleteItem on the table and Query on GSI1. Owner: "todos work" |
 | 2026-11-21 | 899c7cd | Passed twice, 0 failed | Domain switch: zone, NS records at GoDaddy, first apply with the default address on (`ALLOW_DEFAULT_ENDPOINT=1 make smoke`), second apply turned it off (`make smoke`). Sign-in on `tethrix.satrix.in` works |
 | 2026-11-20 | e8a2622 | Passed, 0 failed | B4 sign-in: Cognito pool, authorizer, routes. First user created; sign-in with authenticator app works. Owner: "authentication worked as expected" |

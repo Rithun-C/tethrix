@@ -326,4 +326,15 @@ they first come up. AWS service names are explained in the bolt where they are f
 | `terraform test` | Terraform's own test runner. Ours checks the CI policies offline, with fake keys and fixed values. |
 | Plan fingerprint | A short hash of which resources a plan changes and how. The deploy job stops if it differs from the plan the owner approved. |
 | `workflow_run` | A GitHub trigger: start this workflow when another one finishes. |
-| Rollback | Going back to the previous working version after a bad deploy. |
+| Rollback | Going back to the previous working version after a bad deploy. Ours: a `git revert` (normal) or deploying an older image by hand (fast), `docs/runbooks/rollback.md`. |
+| Roll forward | Fixing a bad deploy by deploying a fix, instead of going back. |
+| Immutable subject | GitHub's `sub` format with numeric IDs (`repo:owner@id/repo@id:...`), so a renamed or re-registered name can never match. Used by this repo since F-032. |
+| Federation | AWS trusting another system (here GitHub) to say who the caller is, instead of AWS keeping its own password or key for it. |
+| STS `AssumeRoleWithWebIdentity` | The AWS call that trades an OIDC token for temporary keys of a role. |
+| Actions allow-list | A repo setting that lets only listed actions run. Anything else stops the workflow before it starts ("startup failure"). |
+| "Pwn request" | An attack where a workflow with secrets checks out and runs code from a stranger's pull request. Semgrep's rule caught the pattern in our first `deploy.yml` draft. |
+| Deployment strategy | How a new version replaces the old one: all at once (ours), rolling, blue/green, canary, linear. |
+| Blue/green deployment | The new version runs beside the old; traffic switches in one step, and can switch back in one step. |
+| Canary deployment | A small share of traffic goes to the new version first; the rest follows if nothing goes wrong. |
+| Lambda version and alias | A version is a frozen, numbered copy of a function; an alias is a name pointing at one or two versions, with a traffic split. Used for canary deploys. |
+| CodePipeline, CodeBuild, CodeDeploy | AWS's own pipeline, build and rollout services. Theory here; GitHub Actions does the job for this project. |

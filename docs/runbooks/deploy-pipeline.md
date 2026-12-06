@@ -53,14 +53,16 @@ gh run view <run-id>                  # jobs and their state
 gh run view <run-id> --log-failed     # only the failing step's log
 ```
 
-Approving needs the web page (the CLI cannot approve deployments).
+Approve on the web page, after reading the plan summary. GitHub's API could approve too
+(`pending_deployments`), but the approval is your gate: it should come from you looking
+at the plan, not from a script.
 
 ## Redeploy or roll back by hand
 
 - Redeploy main: Actions, `deploy`, "Run workflow", branch `main`, `image_tag` empty.
 - Roll back to an older image: the same, with `image_tag` set to the full commit ID of
   an image still in ECR (the last three are kept). The code and Terraform come from main;
-  only the image is the older one. The rollback runbook (B6-07) covers when to use
+  only the image is the older one. `docs/runbooks/rollback.md` covers when to use
   which.
 
 ## When a run fails

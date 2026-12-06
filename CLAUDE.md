@@ -395,3 +395,12 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
   `docs/runbooks/deploy-pipeline.md`, ARNs from names in `infra/cicd`, lock files for
   three platforms. Next: owner merges, approves the first pipeline deploy, runs
   `oidc-checks` on main and on a test branch.
+- 2026-12-07: #49 merged after two first-run fixes: the actions allow-list needed
+  `configure-aws-credentials`, and the trust policies now use GitHub's immutable
+  subjects with numeric IDs (F-032, applied by the owner). First pipeline deploy
+  `4a4c322` (run 47687629148): owner approved, arm64 build, same fingerprint, 1 change,
+  smoke 29 passed. `oidc-checks` on `main` and `test/oidc` as expected. No account ID in
+  logs. T-005, T-025, T-044 to T-046 Done. B6 pull request 3 written on branch
+  `b6/close`: `docs/runbooks/rollback.md`, theory note
+  `docs/theory/oidc-and-deployments.md`, records. Next: merge, then the rollback drill,
+  then the owner's theory answers, journal entry and approval to close B6.

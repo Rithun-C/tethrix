@@ -1,7 +1,8 @@
 # Design: bolt B6, CI/CD
 
 - Status: Design approved 2026-12-06 with all recommendations (section 8). Pull request 1
-  merged and set up (sections 14, 15). Pull request 2 written (section 16)
+  merged and set up (sections 14, 15). Pull request 2 merged, first pipeline deploy
+  passed (sections 16, 17). Pull request 3 written; the rollback drill is next
 - Tasks: B6-01 to B6-08
 - Security requirements: SR-71 (OIDC roles, plan and apply split), SR-82 (scanner
   gates), SR-83 (actions pinned by SHA)
@@ -462,3 +463,37 @@ Branch `b6/workflows`. Nothing deployed.
 - Everything that needs AWS: the first real plan in CI (does the read policy cover every
   call?), the arm64 build on GitHub's runner, the apply with the deploy policy. The
   first deploy is the test; failures name the missing action.
+- Answered by the first deploy (section 17): the read policy covered every plan call,
+  the arm64 build worked, and the deploy policy was enough for the apply.
+
+## 17. Results and pull request 3, closing (2026-12-07)
+
+### Results on AWS
+
+| Check | Result |
+|---|---|
+| `plan.yml` on #49 | Passed after F-032: one change (Lambda image), fingerprint `e2002af751baa0ca`, no `AccessDenied` |
+| First pipeline deploy, run 47687629148, `4a4c322` | plan (x86, plan role) -> owner approved -> deploy on `ubuntu-24.04-arm`: build, Trivy clean, push, plan again with the same fingerprint, 1 changed -> smoke 29 passed, 0 failed |
+| `oidc-checks` on `main` | Deploy role refused outside the environment; plan role allowed; environment waited for approval |
+| `oidc-checks` on `test/oidc` | Deploy role refused; plan role refused; environment refused at once ("not allowed to deploy to production") |
+| Account ID in logs | No 12-digit number in any job log; ARNs show `***` |
+| Long-lived AWS keys in GitHub | None (only the `AWS_ACCOUNT_ID` secret) |
+
+### Files written
+
+- `docs/runbooks/rollback.md` (B6-07): which way to use (Mermaid decision), revert, older
+  image by hand, what a rollback cannot undo, fallback to the manual runbook, the drill.
+- `docs/theory/oidc-and-deployments.md` (B6-08): access keys vs OIDC, the `sub` claim
+  and immutable subjects, two roles and the boundary, deployment strategies (Lambda
+  canary with aliases and CodeDeploy), AWS Code* services, roll back or forward; 10
+  questions.
+- `docs/runbooks/deploy-pipeline.md`: approving is the owner's click on the page (the API
+  could approve; the earlier text said it could not).
+- Deploy record, setup record, threat model (T-005, T-025, T-044 to T-046 Done; T-008
+  extended), glossary, tracker, `CLAUDE.md`.
+
+### Still open before B6 closes
+
+- The rollback drill (`docs/runbooks/rollback.md`, "The drill"): Claude prepares the
+  harmless change, the owner runs both ways and records the times.
+- Owner: theory answers, journal entry, Cost Log balances, approval.

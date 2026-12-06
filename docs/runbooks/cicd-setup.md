@@ -247,3 +247,6 @@ deleted while the Lambda role still uses it.
 | 2026-12-06 | 3 | First run: 4 `ERROR INVALID_ACTION` (F-030), fixed in #48 and applied again (2 policies really changed; the deploy policies showed as changing only because they read the boundary's ARN, fixed in B6 PR 2). Trust policies: the known warning and suggestion (F-031) |
 | 2026-12-06 | 3, 4 | Rerun after #48; `make ci-role-checks`: owner, "all looks good" |
 | 2026-12-06 | 5 | Environment `production`: reviewer Rithun-C, custom branch policies, branches `["main"]`; secret `AWS_ACCOUNT_ID` set |
+| 2026-12-07 | 5 | `aws-actions/configure-aws-credentials@*` added to the allowed actions (first `plan.yml` run had a startup failure) |
+| 2026-12-07 | - | Trust policies changed to GitHub's immutable subjects and applied (F-032); `plan.yml` on #49 then passed with no `AccessDenied` |
+| 2026-12-07 | 6 | `oidc-checks` on `main`: deploy role refused outside the environment, plan role allowed, environment waits for approval. On `test/oidc`: deploy role refused, plan role refused, environment refused ("not allowed to deploy to production"). Branch deleted |
