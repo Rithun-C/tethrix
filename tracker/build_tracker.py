@@ -127,7 +127,7 @@ PLAN = [
         ("B6-01", "GitHub OIDC provider and roles, subject pinned to repo and environment", S, P),
         ("B6-02", "Separate read-only plan role and apply role", S, P),
         ("B6-03", "Workflow: build, scan, push image, plan on pull request", D, P),
-        ("B6-04", "Gated apply, frontend sync, CloudFront invalidation", D, P),
+        ("B6-04", "Gated apply and smoke test (React app ships inside the image, ADR-0007)", D, P),
         ("B6-05", "All scanner gates enforced in CI", S, P),
         ("B6-06", "Actions pinned by commit SHA, minimal token permissions", S, P),
         ("B6-07", "Rollback runbook", O, P),

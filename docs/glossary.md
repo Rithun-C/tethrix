@@ -308,3 +308,22 @@ they first come up. AWS service names are explained in the bolt where they are f
 | `TF_VAR_` variable | An environment variable Terraform reads as an input: `TF_VAR_backend_image_tag` sets `var.backend_image_tag`. |
 | `-target` (Terraform) | Plan or apply only the named resources and what they depend on. For exceptions only, such as the first deploy. |
 | Smoke test | A short set of checks right after a deploy that the main paths work. Ours also checks that the side doors are closed. |
+
+## CI/CD terms
+
+| Term | Meaning |
+|---|---|
+| OIDC federation | AWS trusts tokens signed by GitHub. A workflow run trades its GitHub token for temporary AWS credentials for one role, so no AWS key is stored in GitHub. |
+| OIDC provider (IAM) | The IAM resource that tells AWS to accept GitHub's tokens (`token.actions.githubusercontent.com`). |
+| Subject claim (`sub`) | The part of GitHub's token that says where the run comes from, such as `repo:owner/name:environment:production`. A role's trust policy accepts exact values only. |
+| Audience (`aud`) | The part of the token that says who it is meant for. For AWS it is `sts.amazonaws.com`. |
+| GitHub environment | A named deploy target in the repo settings, with rules such as "only the main branch" and "the owner must approve". |
+| Required reviewer | A person who must click Approve before a job in a GitHub environment may start. |
+| Plan role / deploy role | Our two CI roles: one can only read for `terraform plan`, the other can push and apply, and only after approval. |
+| Permissions boundary | A ceiling attached to an IAM role. The role can never do more than the boundary allows, whatever its own policies say. |
+| Managed policy (customer) | An IAM policy that exists on its own, can be attached to several roles, and keeps old versions. Inline policies belong to one role. |
+| Explicit deny | A Deny statement. It always wins over any Allow, so it guards against a later mistake in an allow. |
+| `terraform test` | Terraform's own test runner. Ours checks the CI policies offline, with fake keys and fixed values. |
+| Plan fingerprint | A short hash of which resources a plan changes and how. The deploy job stops if it differs from the plan the owner approved. |
+| `workflow_run` | A GitHub trigger: start this workflow when another one finishes. |
+| Rollback | Going back to the previous working version after a bad deploy. |

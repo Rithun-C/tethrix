@@ -39,10 +39,13 @@ data "aws_iam_policy_document" "assume" {
   }
 }
 
+# The boundary is a ceiling on what the role may ever do (B6, ADR-0008). The deploy
+# pipeline may change this role only while it carries the boundary.
 resource "aws_iam_role" "this" {
-  name               = "${var.name}-role"
-  description        = "Runs the ${var.name} Lambda function."
-  assume_role_policy = data.aws_iam_policy_document.assume.json
+  name                 = "${var.name}-role"
+  description          = "Runs the ${var.name} Lambda function."
+  assume_role_policy   = data.aws_iam_policy_document.assume.json
+  permissions_boundary = var.permissions_boundary_arn
 }
 
 # What the function may do (SR-70): write to its own log group, plus the DynamoDB actions

@@ -156,6 +156,7 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-11-20 | B4 closed: Cognito Lite sign-in with authenticator app on AWS, JWT authorizer plus FastAPI checks, admin-created accounts. Journal entry and Cost Log balances carried over as owner tasks |
 | 2026-12-06 | B5 closed: todos on DynamoDB with IDOR tests, Satrix UI, deployed `c2ef066`. Theory answers, journal entries (B1 to B5) and Cost Log balances carried over as owner tasks |
 | 2026-12-06 | A High or Critical advisory whose fix is younger than 14 days, and cannot be reached, is accepted with an end date instead of breaking the cooldown: npm in `app/frontend/npm-audit-ignore.json` (new gate `scripts/npm-audit-gate.mjs`), Trivy in `.trivyignore.yaml` (F-026, F-027). Dependabot cooldown raised to 14 days |
+| 2026-12-06 | B6 (CI/CD) design approved with all recommendations: roles in a new stack `infra/cicd/` (owner applies only); plan on owner's pull requests, summary only; deploy starts after checks on `main` and waits for the owner's approval (environment `production`); deploy job re-plans and stops if the fingerprint differs; permissions boundary on app roles; no automatic rollback; three pull requests (`docs/bolts/B6-cicd.md`, ADR-0008) |
 
 ## Open decisions
 
@@ -380,3 +381,9 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
   2026-12-08, mock-oauth2-server 7.0.2 #31 (major) from 2026-12-08, cross-spawn 7.1.1
   from 2026-12-12, minimatch 11.0.10 from 2026-12-14, uv 0.13.13 #40 from 2026-12-18.
   Next: B6 (CI/CD) design, when the owner says so.
+- 2026-12-06: B6 design approved with all recommendations. B6 pull request 1 written on
+  branch `b6/roles`: `infra/cicd/` (OIDC provider, plan and deploy roles, three managed
+  policies, workload boundary), boundary on the Lambda role, `make test-infra` (offline
+  policy tests, in CI), `make ci-role-checks` (owner, simulator), ADR-0008, runbook
+  `docs/runbooks/cicd-setup.md`, T-044 to T-046. `make check` passes. Nothing applied.
+  Next: owner merges and follows the setup runbook; then pull request 2 (workflows).
