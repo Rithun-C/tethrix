@@ -81,7 +81,27 @@ refuses to start with that setting (SR-06).
 
 It lives in memory. `make down` or `make reset-db` empties it, and the next start loads
 the seed data again: two made-up users, Alice and Bob, each with a profile and a few
-todos.
+todos. B7 adds one habit and one historical check-in for each user. Alice's habit is
+daily; Bob's is Monday/Wednesday/Friday. The fixed seed dates deliberately stay fixed
+when seeding again, so the same records are rewritten rather than new completions added.
+
+### Habits backend checks (B7)
+
+`make test-backend` exercises the Habits API against an isolated DynamoDB Local table
+with signed test tokens for Alice and Bob. It covers check-in/undo, schedule changes,
+archive/restore, local midnight and daylight-saving dates, streaks, pagination and
+conflicting writes. The database in the running app is not used by these tests.
+
+The first B7 PR adds the protected API; the Habits browser page follows in PR 2. After
+that deploy, check these paths in the browser: add a daily habit, tick and undo today,
+edit its schedule, archive and restore it, and confirm the other user cannot see it.
+Schedule edits recalculate streaks. Archiving does not pause the calendar.
+
+A 409 means refresh before retrying (changed version, archived or not due today).
+A 400 on check-in can mean local midnight passed since the page was loaded. A 503
+means storage was unavailable or the bounded history read could not finish: retry,
+then investigate the route's warning and request duration. Never log or paste tokens
+or habit names while investigating. See ADR-0009 and the B7 design for exact limits.
 
 To look inside, use the AWS CLI against the local address. The profile is not used; the
 fake key only stops the CLI from complaining:

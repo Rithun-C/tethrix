@@ -44,13 +44,13 @@ def table() -> Iterator["Table"]:
 
 
 def test_seed_wrote_both_users(table: "Table") -> None:
-    assert table.scan()["Count"] == 7
+    assert table.scan()["Count"] == 11
 
 
 def test_partition_query_returns_only_that_user(table: "Table") -> None:
     items = table.query(KeyConditionExpression=Key("PK").eq(user_pk(ALICE)))["Items"]
 
-    assert len(items) == 4
+    assert len(items) == 6
     assert {item["PK"] for item in items} == {user_pk(ALICE)}
     assert not any("Bob" in str(item.get("title", "")) for item in items)
 

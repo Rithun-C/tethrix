@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from api.config import Settings, get_settings
 from api.db import dynamodb_resource
+from api.habits import DynamoHabitStore
 from api.logs import JsonFormatter
 from api.main import create_app
 from api.todos import DynamoTodoStore
@@ -138,4 +139,11 @@ def todo_table(dynamo_table: "Table") -> "Table":
 def todos_db(app: FastAPI, todo_table: "Table", clock: FakeClock) -> "Table":
     """Points the app's todos at the empty test table, with the fake clock."""
     app.state.todos = DynamoTodoStore(todo_table)
+    return todo_table
+
+
+@pytest.fixture
+def habits_db(app: FastAPI, todo_table: "Table", clock: FakeClock) -> "Table":
+    """Isolated local table and fixed clock, with the real signed-token auth harness."""
+    app.state.habits = DynamoHabitStore(todo_table)
     return todo_table

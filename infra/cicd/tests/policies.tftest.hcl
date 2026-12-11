@@ -62,6 +62,21 @@ override_resource {
 run "policies" {
   command = apply
 
+  # B7: check the actual app module inputs against the evaluated permissions
+  # boundary. This catches a later expansion to Scan or a wildcard at the call site.
+  assert {
+    condition = anytrue([
+      for st in jsondecode(data.aws_iam_policy_document.workload_boundary.json).Statement :
+      st.Sid == "UseAppTable" && contains(flatten([st.Resource]), local.table_arn) && length(setsubtract(
+        toset(regexall("dynamodb:[A-Za-z*]+", regex("dynamodb_actions\\s*=\\s*\\[[^]]*\\]", file("../app/lambda.tf")))),
+        toset(flatten([st.Action])),
+      )) == 0
+      ]) && toset(regexall("dynamodb:[A-Za-z*]+", regex("dynamodb_actions\\s*=\\s*\\[[^]]*\\]", file("../app/lambda.tf")))) == toset([
+      "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:ConditionCheckItem",
+    ]) && can(regex("dynamodb_resource_arns\\s*=\\s*\\[module\\.table\\.arn\\]", file("../app/lambda.tf"))) && can(regex("dynamodb_index_actions\\s*=\\s*\\[\"dynamodb:Query\"\\]", file("../app/lambda.tf"))) && can(regex("dynamodb_index_arns\\s*=\\s*module\\.table\\.index_arns", file("../app/lambda.tf")))
+    error_message = "B7 must grant only its five required table actions on the app table, Query on its indexes, all within the boundary."
+  }
+
   # A managed policy may hold 6,144 characters, not counting spaces. The margin warns
   # early, before AWS refuses an apply.
   assert {

@@ -3,6 +3,7 @@
 import logging
 from datetime import UTC, datetime
 
+from botocore.config import Config
 from fastapi import Depends, FastAPI
 
 from api import static
@@ -10,10 +11,11 @@ from api.auth import JwksKeys, TokenVerifier, auth_gate
 from api.config import Settings, get_settings
 from api.db import DynamoProfileStore, get_table
 from api.errors import install_error_handlers
+from api.habits import DynamoHabitStore
 from api.limits import BodyLimitMiddleware
 from api.logs import setup_logging
 from api.middleware import RequestLogMiddleware
-from api.routes import auth_config, health, me, todos
+from api.routes import auth_config, habits, health, me, todos
 from api.security_headers import SecurityHeadersMiddleware
 from api.todos import DynamoTodoStore
 
@@ -53,6 +55,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     table = get_table(settings)
     app.state.profiles = DynamoProfileStore(table)
     app.state.todos = DynamoTodoStore(table)
+    # History may take several queries. Each call must fit inside the five-second
+    # read budget; no hidden SDK retry loop may consume Lambda's ten-second timeout.
+    app.state.habits = DynamoHabitStore(
+        get_table(
+            settings,
+            config=Config(
+                connect_timeout=0.3,
+                read_timeout=0.6,
+                retries={"total_max_attempts": 1},
+            ),
+        )
+    )
     # One clock for the whole app, so tests can freeze time ("today" in a time zone).
     app.state.clock = lambda: datetime.now(UTC)
     app.state.auth_config = auth_config.build_auth_config(settings)
@@ -79,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     auth_config.add_routes(app, API_PREFIX)
     me.add_routes(app, API_PREFIX)
     todos.add_routes(app, API_PREFIX)
+    habits.add_routes(app, API_PREFIX)
 
     # The React app, only where its build is in the image (AWS, kind). Must come after
     # every API route: it ends with a catch-all.
