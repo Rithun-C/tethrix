@@ -92,10 +92,18 @@ with signed test tokens for Alice and Bob. It covers check-in/undo, schedule cha
 archive/restore, local midnight and daylight-saving dates, streaks, pagination and
 conflicting writes. The database in the running app is not used by these tests.
 
-The first B7 PR adds the protected API; the Habits browser page follows in PR 2. After
-that deploy, check these paths in the browser: add a daily habit, tick and undo today,
+B7 PR 1 adds the protected API; PR 2 adds the Habits browser page at `/habits`.
+Sign in locally as Alice, then check these paths in the browser: add a daily habit, tick and undo today,
 edit its schedule, archive and restore it, and confirm the other user cannot see it.
-Schedule edits recalculate streaks. Archiving does not pause the calendar.
+Schedule edits recalculate streaks. Archiving does not pause the calendar. Both ask for
+inline confirmation. Archived habits have no check-in controls; Restore moves them back
+to Active. The history disclosure lists exact dates/states without requiring a mouse.
+
+A failed save keeps the form's draft. "Saved; couldn't refresh" means the write succeeded:
+use Retry refresh rather than adding it again. Controls wait for fresh data. Focus and
+profile-zone date changes refresh all loaded pages. A version conflict asks you to cancel
+and reopen an edit so it starts from the latest version. Production checks repeat these
+steps after the owner's deployment; the local browser run does not replace them.
 
 A 409 means refresh before retrying (changed version, archived or not due today).
 A 400 on check-in can mean local midnight passed since the page was loaded. A 503
@@ -138,7 +146,7 @@ Always pass `--endpoint-url` here. Without it the command goes to real AWS.
 4. `make up` rebuilds the image with the new package.
 5. `make check`, then commit `pyproject.toml` and `uv.lock` together.
 
-`exclude-newer = "7 days"` in `pyproject.toml` stops uv from choosing anything published
+`exclude-newer = "14 days"` in `pyproject.toml` stops uv from choosing anything published
 in the last week, so a version newer than that cannot be locked yet.
 
 ## Adding or updating an npm package
@@ -150,7 +158,7 @@ in the last week, so a version newer than that cannot be locked yet.
 5. `make check`, then commit `package.json` and `package-lock.json` together.
 
 `app/frontend/.npmrc` switches install scripts off and makes npm ignore versions newer
-than 7 days.
+than 14 days.
 
 There is no `node_modules` folder on the laptop: the packages live inside the image.
 An editor that wants them for autocompletion can get a local copy with

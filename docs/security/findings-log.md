@@ -17,6 +17,7 @@ the installed library is fixed. The expired exception must block the gate again.
 
 | Date | Tool | Scope | Pass | Fail | Manual | Fail by severity | Report |
 |---|---|---|---|---|---|---|---|
+| 2026-12-11 | B7 pull request 2: `make check`; local browser review | Whole repo; Habits screen and API client | All gates pass; 316 backend and 96 frontend tests; local create/check/undo/edit/archive/restore, 390px and keyboard history checks pass | 0 blocking; no new findings | Production checks and owner UI review pending | Existing dated exceptions unchanged, including F-033 until 2026-12-22 | Local ignored `.cache/b7-ui-check.log`; rerun with `make check` |
 | 2026-12-11 | B7 pull request 1: `make check` | Whole repo; habits API, streaks, transactions, exact table permissions and policy assertions | All gates pass; 316 backend and 76 frontend tests | 0 blocking after F-033 acceptance | Production checks pending | First Trivy runtime scan found one new High advisory, F-033; accepted until 2026-12-22 under the existing cooldown policy. Existing exceptions remain time-limited | Local ignored `.cache/b7-check-final.log`; rerun with `make check` |
 | 2026-11-12 | Prowler 5.46.0 | us-east-1 + global | 74 | 64 | 5 | 2 critical, 4 high, 37 medium, 21 low | Local only: `~/prowler-output/baseline-2026-11-12.*` |
 | 2026-11-12 | Prowler 5.46.0, 4 checks only | F-001 recheck | - | 0 | - | No findings: the leftover resources no longer exist | None written (Prowler writes no report when there are no findings) |

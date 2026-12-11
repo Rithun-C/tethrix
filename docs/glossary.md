@@ -349,3 +349,4 @@ they first come up. AWS service names are explained in the bolt where they are f
 | Canary deployment | A small share of traffic goes to the new version first; the rest follows if nothing goes wrong. |
 | Lambda version and alias | A version is a frozen, numbered copy of a function; an alias is a name pointing at one or two versions, with a traffic split. Used for canary deploys. |
 | CodePipeline, CodeBuild, CodeDeploy | AWS's own pipeline, build and rollout services. Theory here; GitHub Actions does the job for this project. |
+| Stale response | An answer from an earlier request that arrives after the screen or session has changed. The Habits screen ignores it so it cannot replace current data. |
