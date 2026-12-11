@@ -63,7 +63,7 @@ def test_not_configured_is_a_server_error_not_a_crash() -> None:
     response = TestClient(create_app(settings)).get("/api/v1/auth/config")
 
     assert response.status_code == 503
-    assert response.json()["error"]["code"] == "internal_error"
+    assert response.json()["error"]["code"] == "service_unavailable"
 
 
 def test_config_needs_no_sign_in(client: TestClient) -> None:

@@ -30,10 +30,9 @@ module "backend" {
     COGNITO_DOMAIN       = local.cognito_domain_url
   }
 
-  # SR-70, B5 design section 6. Items: read the profile and one todo, add or rewrite a
-  # todo (PutItem with a version condition; no UpdateItem needed), delete one. Lists:
-  # Query on GSI1 only. No Scan, no batch writes, no table management, no wildcard.
-  dynamodb_actions       = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"]
+  # B7: query user-scoped habits/check-ins on the table; condition-check a habit in
+  # the same transaction as its check-in write. No Scan, wildcard or boundary change.
+  dynamodb_actions       = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:ConditionCheckItem"]
   dynamodb_resource_arns = [module.table.arn]
   dynamodb_index_actions = ["dynamodb:Query"]
   dynamodb_index_arns    = module.table.index_arns

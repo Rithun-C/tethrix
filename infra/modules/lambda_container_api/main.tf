@@ -68,8 +68,8 @@ data "aws_iam_policy_document" "permissions" {
     }
   }
 
-  # Indexes get their own statement, so item actions never apply to an index ARN and
-  # Query never applies to the table itself.
+  # Indexes get their own statement, so item actions never apply to an index ARN.
+  # B7 also grants table Query separately for user-scoped habits and check-ins.
   dynamic "statement" {
     for_each = length(var.dynamodb_index_actions) > 0 ? [1] : []
 

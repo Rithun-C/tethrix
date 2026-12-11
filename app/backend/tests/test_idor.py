@@ -21,6 +21,9 @@ TODO = "/api/v1/todos/{todo_id}"
 
 # (method, path template) -> name of the test function that checks it with two users.
 ID_ROUTES: dict[tuple[str, str], str] = {
+    ("PATCH", "/api/v1/habits/{habit_id}"): "test_bob_cannot_change_alices_habit",
+    ("PUT", "/api/v1/habits/{habit_id}/checkins/{day}"): "test_bob_cannot_check_in_alices_habit",
+    ("DELETE", "/api/v1/habits/{habit_id}/checkins/{day}"): "test_bob_cannot_undo_alices_checkin",
     ("GET", TODO): "test_bob_cannot_read_alices_todo",
     ("PATCH", TODO): "test_bob_cannot_change_alices_todo",
     ("DELETE", TODO): "test_bob_cannot_delete_alices_todo",
@@ -85,6 +88,34 @@ def _not_found(response: Any) -> None:
     # that the ID is real.
     assert response.status_code == 404
     assert response.json() == {"error": {"code": "not_found", "message": "Not found."}}
+
+
+@pytest.fixture
+def alices_habit(alice: TestClient, habits_db: "Table") -> str:
+    response = alice.post("/api/v1/habits", json={"name": "Alice's habit", "schedule": "daily"})
+    assert response.status_code == 201
+    path = f"/api/v1/habits/{response.json()['habitId']}"
+    assert alice.put(f"{path}/checkins/2026-11-22").status_code == 204
+    return path
+
+
+@pytest.mark.integration
+def test_bob_cannot_change_alices_habit(bob: TestClient, alices_habit: str) -> None:
+    _not_found(bob.patch(alices_habit, json={"version": 1, "name": "Bob"}))
+    _not_found(bob.patch(alices_habit, json={"version": 1, "archived": True}))
+
+
+@pytest.mark.integration
+def test_bob_cannot_check_in_alices_habit(bob: TestClient, alices_habit: str) -> None:
+    _not_found(bob.put(f"{alices_habit}/checkins/2026-11-22"))
+
+
+@pytest.mark.integration
+def test_bob_cannot_undo_alices_checkin(
+    alice: TestClient, bob: TestClient, alices_habit: str
+) -> None:
+    _not_found(bob.delete(f"{alices_habit}/checkins/2026-11-22"))
+    assert alice.get("/api/v1/habits").json()["items"][0]["checkedToday"]
 
 
 @pytest.mark.integration

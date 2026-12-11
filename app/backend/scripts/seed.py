@@ -76,7 +76,33 @@ def seed_items() -> list[dict[str, Any]]:
         _profile(BOB, "Europe/London"),
         _todo(BOB, "01JC0000000000000000000B01", "Bob: book the dentist", due="2026-11-18"),
         _todo(BOB, "01JC0000000000000000000B02", "Bob: clean the bike"),
+        _habit(ALICE, "01JC0000000000000000000A04", "Alice: read for 20 minutes", "daily"),
+        _habit(BOB, "01JC0000000000000000000B03", "Bob: take a walk", [1, 3, 5]),
+        {
+            "PK": user_pk(ALICE),
+            "SK": "CHECKIN#01JC0000000000000000000A04#2026-11-01",
+            "createdAt": _CREATED,
+        },
+        {
+            "PK": user_pk(BOB),
+            "SK": "CHECKIN#01JC0000000000000000000B03#2026-11-02",
+            "createdAt": "2026-11-02T09:00:00Z",
+        },
     ]
+
+
+def _habit(user_id: str, habit_id: str, name: str, schedule: str | list[int]) -> dict[str, Any]:
+    return {
+        "PK": user_pk(user_id),
+        "SK": f"HABIT#{habit_id}",
+        "name": name,
+        "schedule": schedule,
+        "archived": False,
+        "version": 1,
+        "createdDate": "2026-11-01",
+        "createdAt": _CREATED,
+        "updatedAt": _CREATED,
+    }
 
 
 def seed(table: "Table") -> int:

@@ -11,12 +11,9 @@ that refuses unknown fields (SR-30), so nobody can send userId, a key or complet
 Another user's todo answers 404, exactly like a missing one (SR-21).
 """
 
-import logging
 import re
-from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Annotated, Any, Literal
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Depends, FastAPI, Query, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool, StringConstraints
@@ -24,6 +21,9 @@ from starlette.exceptions import HTTPException
 from ulid import ULID
 
 from api.auth import CurrentUser, current_user
+from api.dates import now as _now
+from api.dates import timestamp as _timestamp
+from api.dates import today as _today
 from api.todos import (
     TODO_ID_PATTERN,
     BadCursor,
@@ -32,8 +32,6 @@ from api.todos import (
     TodoNotFound,
     View,
 )
-
-log = logging.getLogger(__name__)
 
 TITLE_MAX = 200
 NOTES_MAX = 2000
@@ -109,35 +107,10 @@ class TodoPatch(BaseModel):
 
 # ---- Helpers ---------------------------------------------------------------------
 
-Clock = Callable[[], datetime]
-
 
 def _store(request: Request) -> DynamoTodoStore:
     store: DynamoTodoStore = request.app.state.todos
     return store
-
-
-def _now(request: Request) -> datetime:
-    clock: Clock = request.app.state.clock
-    return clock()
-
-
-def _timestamp(moment: datetime) -> str:
-    """UTC, milliseconds, `Z`: sorts as text in time order."""
-    return (
-        moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
-    )
-
-
-def _today(user: CurrentUser, moment: datetime) -> date:
-    """Today's date where the user lives (US-13), from the profile's time zone."""
-    name = user.profile.get("timeZone")
-    try:
-        zone = ZoneInfo(str(name)) if name else UTC
-    except (ZoneInfoNotFoundError, ValueError):
-        log.warning("profile has an unknown time zone; using UTC")
-        zone = UTC
-    return moment.astimezone(zone).date()
 
 
 def _todo_id(todo_id: str) -> str:

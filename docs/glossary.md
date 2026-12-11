@@ -309,6 +309,17 @@ they first come up. AWS service names are explained in the bolt where they are f
 | `-target` (Terraform) | Plan or apply only the named resources and what they depend on. For exceptions only, such as the first deploy. |
 | Smoke test | A short set of checks right after a deploy that the main paths work. Ours also checks that the side doors are closed. |
 
+## Habit and database consistency terms
+
+| Term | Meaning |
+|---|---|
+| Check-in | Recording that a habit was completed on a particular local calendar date. Repeating it does not add another completion for that date. |
+| Streak | Consecutive scheduled occurrences of a habit that were completed. Unscheduled days are skipped; today has not been missed while it is still in progress. |
+| Transaction | A group of database checks and writes that all succeed together or all fail. B7 proposes using one to prevent a check-in from racing with an archive or schedule change. |
+| Race condition | When the outcome depends on which of two overlapping operations happens first. For example, one tab archives a habit while another checks it in. |
+| Strongly consistent read | A database read that reflects writes successfully completed before that read. Separate reads still do not form one frozen snapshot of all the data. |
+| Read budget | A limit on how many database calls, items and how much time a request may use, so one request cannot do unlimited work. |
+
 ## CI/CD terms
 
 | Term | Meaning |

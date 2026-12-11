@@ -26,17 +26,19 @@ _CLIENT_CONFIG = Config(
 )
 
 
-def dynamodb_resource(settings: Settings) -> "DynamoDBServiceResource":
+def dynamodb_resource(
+    settings: Settings, *, config: Config = _CLIENT_CONFIG
+) -> "DynamoDBServiceResource":
     # endpoint_url is None in AWS: the SDK then uses the real DynamoDB of the region.
     return boto3.resource(
         "dynamodb",
         endpoint_url=settings.dynamodb_endpoint_url,
-        config=_CLIENT_CONFIG,
+        config=config,
     )
 
 
-def get_table(settings: Settings) -> "Table":
-    return dynamodb_resource(settings).Table(settings.dynamodb_table)
+def get_table(settings: Settings, *, config: Config = _CLIENT_CONFIG) -> "Table":
+    return dynamodb_resource(settings, config=config).Table(settings.dynamodb_table)
 
 
 def user_pk(user_id: str) -> str:

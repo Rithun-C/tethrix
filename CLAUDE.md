@@ -159,6 +159,10 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-12-06 | B6 (CI/CD) design approved with all recommendations: roles in a new stack `infra/cicd/` (owner applies only); plan on owner's pull requests, summary only; deploy starts after checks on `main` and waits for the owner's approval (environment `production`); deploy job re-plans and stops if the fingerprint differs; permissions boundary on app roles; no automatic rollback; three pull requests (`docs/bolts/B6-cicd.md`, ADR-0008) |
 | 2026-12-07 | B6 closed: merges to `main` deploy through GitHub Actions with OIDC (no AWS keys), the owner's approval and smoke; GitHub's immutable subjects in the trust policies (F-032). Fast-way rollback drill, theory answers, journal entries (B1 to B6) and Cost Log balances carried over as owner tasks |
 
+B7 design approved 2026-12-11 with all recommendations (`docs/bolts/B7-habits.md`,
+ADR-0009): current-schedule streak recalculation, archive without pausing, scheduled
+today-only check-ins, server-confirmed UI updates, bounded history reads and transactions.
+
 ## Open decisions
 
 | Topic | Where it gets decided |
@@ -411,3 +415,15 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
   fast-way rollback drill, B6 theory answers, journal entries B1 to B6, Cost Log
   balances. Next: bolt B7 (Habits), starting with a design proposal, when the owner
   says so. Dependency pass due from 2026-12-08.
+- 2026-12-11: Owner authorised starting B7 (Habits). Design proposal written in
+  `docs/bolts/B7-habits.md` on `codex/b7-design`, with seven decisions for approval.
+  Design approval is pending; no application or Terraform implementation changed.
+  Tracker implementation tasks B7-01 to B7-04 remain Not started during design.
+- 2026-12-11: B7 design approved with all recommendations. Backend work started on
+  `codex/b7-backend`: five protected endpoints, calculated streaks/history, transactional
+  check-ins, table Query/ConditionCheckItem permissions, two-user seed data and tests.
+  B7-01 and B7-03 In progress. UI and deployment follow in later PRs; B7 is not closed.
+- 2026-12-11: B7 PR 1 backend verification passed: `make check`, 316 backend tests,
+  76 frontend tests and offline IAM policy assertions. ADR-0009 and T-047 added; F-033
+  accepted under the existing cooldown policy until 2026-12-22. Tracker updated. Owner
+  review and deployment pending; next is PR 2 (Habits UI). No AWS changes in this session.

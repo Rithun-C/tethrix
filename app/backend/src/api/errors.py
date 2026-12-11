@@ -22,6 +22,7 @@ _KNOWN: dict[int, tuple[str, str]] = {
     409: ("conflict", "The item was changed elsewhere. Reload and try again."),
     413: ("too_large", "The request is too large."),
     429: ("too_many_requests", "Too many requests. Try again later."),
+    503: ("service_unavailable", "Temporarily unavailable. Try again later."),
 }
 
 INTERNAL_ERROR = ("internal_error", "Something went wrong.")
@@ -40,7 +41,7 @@ def error_response(
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)  # noqa: S101 - narrows the type
     status = exc.status_code
-    if status >= 500:
+    if status >= 500 and status not in _KNOWN:
         return error_response(status, *INTERNAL_ERROR)
     code, message = _KNOWN.get(status, _KNOWN[400])
     # Headers the code set on purpose, such as WWW-Authenticate on a 401, are kept.
