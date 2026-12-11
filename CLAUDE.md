@@ -434,3 +434,10 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
   local browser review passed at desktop/390px and with keyboard history access.
   Full `make check` passed (316 backend, 96 frontend tests); existing scanner exceptions
   unchanged. B7-01 to B7-03 In progress; production checks and bolt closing remain pending.
+- 2026-12-11: Owner merged B7 UI PR #55 (`8538bc0`) and requested the final PR.
+  Closing work is on `codex/b7-close`: theory note, production Habits runbook, security
+  review and Cost Log/tracker updates. Backend run 48841124661 and UI run 48843705134
+  deployed successfully; both smoke runs passed 34 checks, 0 failed. Full `make check`
+  passed (316 backend, 96 frontend tests). Signed-in/two-user checks, credit balances
+  and learning/journal records or their explicit carry-over still need confirmation.
+  B7 remains open until that evidence is recorded; B8 has not started.

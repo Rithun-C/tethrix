@@ -190,6 +190,7 @@ logs (T-014), JWT checks (T-001), supply chain (T-008) and the CI deploy role (T
 
 | Date | Bolt | What changed |
 |---|---|---|
+| 2026-12-11 | B7, closing preparation | Backend/UI merged; local/GitHub checks pass. Both production deploys succeeded with 34/0 smoke results each. Signed-in owner checks remain unconfirmed; T-047 stays In progress until recorded. Added Habits operational checklist and learning note; no new code, dependency, permissions or threat |
 | 2026-12-11 | B7, pull request 2 | Habit names render as text (HTML-looking payload test); no raw HTML or editor added, so T-006 rich-text work stays B8. Versioned edit snapshots, ignored late responses after session/view changes and profile-zone rollover tested in the UI. Local create/check/undo/schedule/archive/restore and 390px/keyboard history review passed. Production checks and T-047 closure remain pending |
 | 2026-12-11 | B7, pull request 1 | T-047 added for check-in/edit races. T-013, T-022 and T-043 extended for habits, bounded full-history reads and cursors. Five protected routes, safe storage errors and exact table permissions tested locally; `make check` passed (316 backend, 76 frontend tests). No UI or AWS deployment yet. Rich-text XSS and journal handling remain B8 work; local-auth guards still pass |
 | 2026-12-07 | B6, pull request 3 | After the first pipeline deploy and the `oidc-checks` runs: T-005, T-025, T-044, T-045, T-046 Done. T-008 gains the B6 controls. The immutable subject (F-032) also removes the renamed-account case from T-005 |

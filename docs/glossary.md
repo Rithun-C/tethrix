@@ -315,9 +315,12 @@ they first come up. AWS service names are explained in the bolt where they are f
 |---|---|
 | Check-in | Recording that a habit was completed on a particular local calendar date. Repeating it does not add another completion for that date. |
 | Streak | Consecutive scheduled occurrences of a habit that were completed. Unscheduled days are skipped; today has not been missed while it is still in progress. |
-| Transaction | A group of database checks and writes that all succeed together or all fail. B7 proposes using one to prevent a check-in from racing with an archive or schedule change. |
+| Transaction | A group of database checks and writes that all succeed together or all fail. B7 uses one to prevent a check-in from racing with an archive or schedule change. |
 | Race condition | When the outcome depends on which of two overlapping operations happens first. For example, one tab archives a habit while another checks it in. |
 | Strongly consistent read | A database read that reflects writes successfully completed before that read. Separate reads still do not form one frozen snapshot of all the data. |
+| IANA time zone | A named set of clock rules, such as `Asia/Kolkata` or `America/New_York`, including daylight-saving changes where applicable. |
+| Calendar date | A day label such as `2026-12-11`, with no time or offset. B7 stores this separately from the UTC creation timestamp. |
+| Idempotent operation | Repeating an operation has the same intended effect as doing it once. B7 check-in/undo use a fixed key; creating a habit with POST does not. |
 | Read budget | A limit on how many database calls, items and how much time a request may use, so one request cannot do unlimited work. |
 
 ## CI/CD terms
