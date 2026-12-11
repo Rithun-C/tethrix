@@ -38,6 +38,7 @@ you would use it, and why we are not using it here.
 | Backend-for-frontend (BFF): tokens in cookies instead of the browser (ADR-0003) | B4-07 |
 | Lambda Web Functions (Node.js only; rejected in ADR-0002) | B3-09 |
 | OIDC federation, the `sub` claim and immutable subjects, deployment strategies (canary with Lambda aliases), AWS Code* services: [oidc-and-deployments.md](oidc-and-deployments.md) | B6-08 |
+| Habit dates/time zones, streaks, conditional versions, transactions and retry behaviour: [habits-dates-and-transactions.md](habits-dates-and-transactions.md) | B7-01 to B7-04 |
 | KMS envelope encryption; Parameter Store vs Secrets Manager | B8-09 |
 | S3 security deep dive; event-driven patterns | B10-07 |
 | S3 Object Lock (write-once logs) and why we do not enable it here | B10-07 |

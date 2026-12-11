@@ -69,3 +69,14 @@ Streaks can change after a schedule edit. Restoring an archived habit can show a
 current streak. The UI must explain both behaviours. A list is not an atomic snapshot
 across all habits; refreshing reconciles another tab's completed writes. Tests cover
 calendar boundaries, pagination, cross-user requests and conflicting writes.
+
+
+## Verification status (2026-12-11)
+
+Backend PR #54 and frontend PR #55 are merged. The implementation passed 316 backend
+and 96 frontend tests, the exact-action policy assertion and all scanner gates. Local
+browser create/check/undo/schedule/archive/restore and phone/keyboard checks passed.
+Production runs 48841124661 (backend) and 48843705134 (UI) both succeeded on
+2026-12-11, each with 34 anonymous smoke checks passed and none failed. Signed-in
+owner checks are recorded separately in the bolt closing record. See
+`docs/runbooks/habits.md`.
