@@ -1,9 +1,10 @@
 # Design: bolt B7, Habits
 
-- Status: Design approved 2026-12-11 with all seven recommendations. Backend implementation
-  is in progress on `codex/b7-backend`; nothing deployed by this work.
+- Status: Design approved 2026-12-11 with all seven recommendations. Backend PR #54
+  is merged. UI implementation
+  is on `codex/b7-frontend`; production verification is pending.
 - Stories: US-20 to US-23, plus the common validation, pagination and user-isolation rules.
-- Tracker: B7-01 to B7-04. B7-01 and B7-03 are In progress; UI and deployment remain pending.
+- Tracker: B7-01 to B7-04. B7-01 to B7-03 are In progress; deployment and closing remain pending.
 - Builds on: I-03, I-08, ADR-0001, ADR-0003, ADR-0008 and the B5 Todos implementation.
 - Security requirements: SR-20, SR-21, SR-30, SR-32, SR-35, SR-70 and SR-06.
 
@@ -346,3 +347,64 @@ are still pending. B7-02 (UI) and B7-04 (deploy and docs) are not started. Next 
 PR 1, then PR 2's Habits screen. Authenticated production checks, deployment Cost Log
 balances, the owner's journal and bolt closing remain later tasks. This session used only
 local containers; no cloud resources were created or changed and no AWS lab ran.
+
+
+## 12. Frontend build notes (2026-12-11)
+
+The owner approved PR #54 and merged it as `3aae5be`. Its production workflow is waiting
+for the owner's environment approval; merge is not deployment evidence. PR 2 is written
+on `codex/b7-frontend`, using the existing Satrix UI controls, colours and Sansation font.
+No dependency or infrastructure change is needed by this PR.
+
+The Habits screen replaces the B7 placeholder. It has Active and Archived views, daily
+or selected-weekday schedules, inline edit/archive confirmations, check-in/undo, restore,
+current/longest streaks and a 30-day grid. A keyboard-accessible disclosure also lists
+full dates and states in text. Names render as React text, including HTML-looking input.
+
+Writes wait for the API, then refresh every loaded page. Failed writes preserve drafts;
+a successful creation clears its draft even if refreshing fails, so retrying the refresh
+cannot repeat the POST. In that case the page says "Saved; couldn't refresh" and locks
+writes until fresh data is available. Other habits remain usable during an individual
+write. An edit keeps the version from when its form opened, so a focus refresh cannot
+silently let it overwrite another tab's change.
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Browser
+    participant API
+    User->>Browser: Check in today
+    Browser->>API: PUT today's check-in
+    API-->>Browser: Saved
+    Browser->>API: GET loaded habit pages
+    alt Refresh succeeds
+        API-->>Browser: Tick, streaks and history
+        Browser-->>User: Show the updated values together
+    else Refresh fails
+        Browser-->>User: Saved; couldn't refresh. Retry refresh
+    end
+```
+
+Pending list requests are aborted and late results ignored after a view/session change.
+The screen refreshes on window focus and a profile-zone date transition checked every
+15 seconds. Browser time only triggers a refresh; the server still decides today's date.
+If pages span a date or time-zone change, they are not combined into mixed-date history.
+
+Verification: frontend lint/type checks and 96 tests pass (20 new tests). These cover
+weekday validation, pending controls, failures, conflict recovery, saved/refresh failure,
+empty filtered pages, all loaded pages refreshing, stale list/write responses, session
+ending, rollover and API request shape. `make check` also passed: 316 backend tests, 96 frontend tests, Terraform/static
+policy checks, all linters, dependency audits and security/image gates. Existing
+exceptions, including F-033, remain time-limited; no new finding was accepted in PR 2.
+
+Local browser review with Alice's signed token and DynamoDB Local passed: create,
+check-in, undo, schedule warning/save, archive warning/confirm, Archived lock and restore.
+At 390px width, the seven-column grid and wrapping controls fit without horizontal
+scrolling; the existing desktop layout uses 15 columns. Keyboard Enter opens full history
+dates/states with a visible focus ring. These are local checks, not production evidence.
+
+B7-01 to B7-03 remain In progress for owner review and production checks. B7-04 is not
+started. Next: owner reviews PR 2, approves production deployment, then performs the
+signed-in two-user smoke checks in the runbook. Cost Log deployment evidence/balance,
+theory, owner journal and explicit bolt-closing approval remain PR 3 work. The local
+session creates no cloud resources or lab charges.

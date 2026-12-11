@@ -430,3 +430,10 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
   76 frontend tests and offline IAM policy assertions. ADR-0009 and T-047 added; F-033
   accepted under the existing cooldown policy until 2026-12-22. Tracker updated. Owner
   review and deployment pending; next is PR 2 (Habits UI). No AWS changes in this session.
+- 2026-12-11: Owner approved and merged B7 backend PR #54 (`3aae5be`). Production
+  workflow waiting for owner approval when checked. PR 2 written on `codex/b7-frontend`:
+  Habits page, API client, 30-day grid/text history, weekday forms, check-in/undo,
+  archive/restore and stale-response guards. Frontend lint/type checks and 96 tests pass;
+  local browser review passed at desktop/390px and with keyboard history access.
+  Full `make check` passed (316 backend, 96 frontend tests); existing scanner exceptions
+  unchanged. B7-01 to B7-03 In progress; production checks and bolt closing remain pending.
