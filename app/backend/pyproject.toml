@@ -9,7 +9,7 @@ description = "FastAPI backend of the productivity app"
 requires-python = "==3.12.*"
 dependencies = [
     "fastapi==0.165.0",
-    "uvicorn==0.54.0",
+    "uvicorn==0.55.0",
     "pydantic-settings==2.16.3",
     "boto3==1.43.125",
     # Checks the sign-in tokens (B4-02, ADR-0003). The crypto extra adds RS256 support.
