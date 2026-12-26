@@ -3,8 +3,7 @@ import type { ButtonHTMLAttributes } from "react";
 // The button (docs/bolts/redesign-blocks.md): one primary per view, labels as verbs. "quiet"
 // is the grey one used in the menu and beside headings.
 
-export type ButtonVariant =
-  "primary" | "secondary" | "outline" | "ghost" | "quiet" | "ink" | "danger";
+export type ButtonVariant = "primary" | "outline" | "quiet" | "ink" | "danger";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;

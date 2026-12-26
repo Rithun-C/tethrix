@@ -1,7 +1,8 @@
 # Design: the Blocks redesign
 
-- Status: approved by the owner on 2026-12-26 with all four decisions. Pull request 1 (Today
-  page, menu, add panel) written on `claude/blocks-today`.
+- Status: approved by the owner on 2026-12-26 with all four decisions. Built the same
+  day (section 9). The Today page is deployed; Todos and Habits follow with the last pull
+  request.
 - Asked for: a unique look for the whole app, best on a phone, with the best UX. The owner
   chose the direction "Blocks" from three (Orbit, Blocks, Punch card).
 - Screens: private design canvas, page "Blocks design":
@@ -109,3 +110,33 @@ busy day, all done, the panel by keyboard, and HTML shown as text. Then a browse
 | 2 | Name of the first page | Today | Keep Dashboard |
 | 3 | Todos views | Open (grouped by date) and Done | Keep Today, Upcoming, All, Completed |
 | 4 | Deploy | Once, after the third pull request | After each one |
+
+## 9. Build notes
+
+| Pull request | Branch | What |
+|---|---|---|
+| 78 | `claude/blocks-today` | Colours, menu, add and account panels, Today. Merged and deployed (`d451174`) |
+| 79 | `claude/blocks-todos` | Todos: Open and Done, edit panel. Merged into the branch of 78, not into `main` |
+| Last | `claude/blocks-habits` | Habits, signing in, error page, docs, and the Todos change from 79 |
+
+- They were stacked: 79 started from 78's branch, so it showed only its own changes. Its
+  merge therefore went into that branch, after 78 was already in `main`. The last pull
+  request goes straight to `main` and carries the Todos change too. Lesson: with stacked
+  pull requests, look at the base branch before merging, or use `main` as the base.
+- So there are two deploys instead of the planned one. In between, Todos and Habits show
+  their old layout in the new colours, and work as before.
+- The panel opens in a layout effect. Why: React then closes it while it is still on the
+  page, and only then does the browser give the keyboard focus back to the button that
+  opened it. The first version lost the focus; found in the browser check.
+- Adding waits for the server and keeps the text if it is refused. The old Todos form
+  showed the new todo first and took it away again on a refusal.
+- An edited todo still shows at once and is put back if refused (B5 decision 4). An edited
+  habit waits, and the reason for a refusal is shown inside the panel.
+- The text version of the 30-day history moved from the habit into its edit panel.
+- A longer habit list or an unread one never shows "All done": the page cannot know.
+- Security: no new API calls or stored data. Text a user types is only shown as text
+  (tests on all three pages), and nothing is logged. The threat model does not change.
+
+Checked by hand on the local stack: Today at 360, 375 and 1280 px, Todos and Habits at 375
+and 1280 px, light and dark on a phone size, the panels, Escape, and the sign-in error
+page. Still to do by the owner: a real phone.

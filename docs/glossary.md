@@ -350,3 +350,12 @@ they first come up. AWS service names are explained in the bolt where they are f
 | Lambda version and alias | A version is a frozen, numbered copy of a function; an alias is a name pointing at one or two versions, with a traffic split. Used for canary deploys. |
 | CodePipeline, CodeBuild, CodeDeploy | AWS's own pipeline, build and rollout services. Theory here; GitHub Actions does the job for this project. |
 | Stale response | An answer from an earlier request that arrives after the screen or session has changed. The Habits screen ignores it so it cannot replace current data. |
+
+## Design terms
+
+| Term | Meaning |
+|---|---|
+| Contrast ratio | How different text and its background are in brightness, from 1:1 (invisible) to 21:1 (black on white). WCAG, the accessibility standard, asks for 4.5:1 for normal text. |
+| Safe area | The part of a phone screen not covered by rounded corners, the camera or the home bar. The menu leaves room for it. |
+| Modal dialog | A panel that covers the page until it is closed. The page behind cannot be used meanwhile, and the keyboard stays inside the panel. |
+| Stacked pull requests | Pull requests where each starts from the previous one instead of `main`, so a large change can be reviewed in small parts. |

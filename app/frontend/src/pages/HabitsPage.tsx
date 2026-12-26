@@ -1,49 +1,24 @@
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
 import {
   checkHabit,
-  createHabit,
   listHabits,
   profileDate,
   updateHabit,
   type Habit,
-  type HabitFields,
   type HabitPage,
-  type HistoryState,
-  type Schedule,
 } from "../api/habits";
 import { useAuth } from "../auth/AuthProvider";
+import { EditHabitPanel } from "../components/EditHabitPanel";
+import { HabitBand } from "../components/HabitBand";
 import { useShell } from "../components/shell";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
-import { Checkbox } from "../ui/Checkbox";
-import { Field } from "../ui/Field";
 
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const STATES: Record<HistoryState, string> = {
-  beforeCreation: "Before creation",
-  checked: "Checked",
-  notScheduled: "Not scheduled",
-  pending: "Pending today",
-  missed: "Missed",
-};
-const SYMBOLS: Record<HistoryState, string> = {
-  beforeCreation: "–",
-  checked: "✓",
-  notScheduled: "·",
-  pending: "○",
-  missed: "×",
-};
-function scheduleText(schedule: Schedule): string {
-  return schedule === "daily" ? "Every day" : schedule.map((d) => WEEKDAYS[d - 1]).join(", ");
-}
-function sameSchedule(a: Schedule, b: Schedule): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
 function failure(error: unknown): string {
   if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
-    return "This habit changed or is no longer available. Refresh the list before trying again. Cancel and reopen any edit before trying again.";
+    return "This habit changed or is no longer available. Close any edit and open it again before trying again.";
   }
   return error instanceof ApiError ? error.message : "Could not reach the server. Try again.";
 }
@@ -58,14 +33,15 @@ export function HabitsPage() {
 }
 
 function HabitView({ archived }: { archived: boolean }) {
-  const { added, setTimeZone } = useShell();
+  const { added, openAdd, setTimeZone } = useShell();
   const [page, setPage] = useState<HabitPage | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [stale, setStale] = useState(false);
-  const [formKey, setFormKey] = useState(0);
+  // A copy from when Edit was tapped: a refresh behind the panel must not change it.
+  const [editing, setEditing] = useState<Habit | null>(null);
   const lifecycle = useRef({
     live: true,
     generation: 0,
@@ -75,7 +51,7 @@ function HabitView({ archived }: { archived: boolean }) {
   });
 
   // Replace all loaded pages after a change; appending the first page would leave
-  // duplicate cards and stale history in pages the user has already opened.
+  // duplicate habits and stale history in pages the user has already opened.
   const refresh = useCallback(
     async (saved = false): Promise<void> => {
       const life = lifecycle.current;
@@ -153,21 +129,30 @@ function HabitView({ archived }: { archived: boolean }) {
 
   const isLive = () => lifecycle.current.live;
 
-  const mutate = async (id: string, operation: () => Promise<unknown>): Promise<boolean> => {
+  /**
+   * Sends a change, then reads the habits again: the server works out streaks and history.
+   * Answers with the reason when the server refused, or null when it saved. The edit panel
+   * shows that reason itself, because it covers the page's own message.
+   */
+  const mutate = async (
+    id: string,
+    operation: () => Promise<unknown>,
+    inPanel = false,
+  ): Promise<string | null> => {
     setBusy((current) => new Set([...current, id]));
     try {
       await operation();
-      if (!lifecycle.current.live) return true;
+      if (!lifecycle.current.live) return null;
       lifecycle.current.savedPending = true;
-      if (id === "new") setFormKey((n) => n + 1);
       await refresh(true);
-      return true;
+      return null;
     } catch (error) {
-      if (!lifecycle.current.live) return false;
+      const reason = failure(error);
+      if (!lifecycle.current.live) return reason;
       if (error instanceof ApiError && (error.status === 409 || error.status === 404))
         await refresh();
-      if (isLive()) setMessage(failure(error));
-      return false;
+      if (isLive() && !inPanel) setMessage(reason);
+      return reason;
     } finally {
       if (lifecycle.current.live)
         setBusy((current) => {
@@ -203,30 +188,28 @@ function HabitView({ archived }: { archived: boolean }) {
   };
 
   return (
-    <div className="habits-page">
-      <header className="todos-heading">
-        <div>
-          <h1>Habits</h1>
-          <p>Small routines, one day at a time.</p>
-        </div>
+    <div className="page">
+      <header className="page-heading">
+        <h1>Habits</h1>
+        <nav className="views" aria-label="Habit views">
+          <Link className="view-link" to="/habits" aria-current={!archived ? "page" : undefined}>
+            Active
+          </Link>
+          <Link
+            className="view-link"
+            to="/habits?archived=true"
+            aria-current={archived ? "page" : undefined}
+          >
+            Archived
+          </Link>
+        </nav>
       </header>
-      <nav className="view-tabs" aria-label="Habit views">
-        <Link className="view-tab" to="/habits" aria-current={!archived ? "page" : undefined}>
-          Active
-        </Link>
-        <Link
-          className="view-tab"
-          to="/habits?archived=true"
-          aria-current={archived ? "page" : undefined}
-        >
-          Archived
-        </Link>
-      </nav>
-      {page && (
-        <p className="habit-calendar">
-          Today: <time dateTime={page.today}>{page.today}</time> ({page.timeZone})
-        </p>
-      )}
+      {/* Only heard, never seen: a visible line would push the habits down. Coming back to
+          the window starts a refresh in the middle of the click; if the page moved then,
+          the click would land on something else. */}
+      <p role="status" className="visually-hidden">
+        {page && refreshing ? "Refreshing habits..." : ""}
+      </p>
       {message && (
         <Alert
           tone="danger"
@@ -238,302 +221,65 @@ function HabitView({ archived }: { archived: boolean }) {
           }
         />
       )}
-      {!archived && (
-        <section className="habit-add" aria-label="Add habit">
-          <h2>Add habit</h2>
-          <HabitForm
-            key={formKey}
-            disabled={!page || stale || busy.has("new")}
-            submitLabel="Add habit"
-            onSave={(fields) => mutate("new", () => createHabit(fields))}
-          />
-        </section>
-      )}
-      {!page && !message && <p role="status">Loading habits...</p>}
-      {page && (
-        <>
-          <p className="habit-legend">
-            Last 30 days, oldest first. ✓ Checked · Not scheduled × Missed ○ Pending today – Before
-            creation. Off-schedule check-ins stay visible.
-          </p>
-          {/* Always present, so its line never pushes the cards down. Returning to the
-              window starts a refresh in the middle of the click; if the page moved then,
-              the click would land on something else. */}
-          <p role="status" className="habit-refresh">
-            {refreshing ? "Refreshing habits..." : ""}
-          </p>
-          {page.items.length === 0 && (
-            <p className="todos-empty">
-              {page.nextCursor
-                ? "No matching habits on this page. Load more to keep looking."
-                : archived
-                  ? "No archived habits."
-                  : "No active habits. Add one above."}
-            </p>
-          )}
-          <div className="habit-list">
-            {page.items.map((habit) => (
-              <HabitCard
-                key={habit.habitId}
-                habit={habit}
-                today={page.today}
-                busy={stale || busy.has(habit.habitId)}
-                mutate={(operation) => mutate(habit.habitId, operation)}
-              />
-            ))}
-          </div>
-          {page.nextCursor && (
-            <Button onClick={() => void loadMore()} disabled={loadingMore || refreshing || stale}>
-              {loadingMore ? "Loading..." : "Load more"}
-            </Button>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function HabitCard({
-  habit,
-  today,
-  busy,
-  mutate,
-}: {
-  habit: Habit;
-  today: string;
-  busy: boolean;
-  mutate: (operation: () => Promise<unknown>) => Promise<boolean>;
-}) {
-  const [editHabit, setEditHabit] = useState<Habit | null>(null);
-  const [confirmArchive, setConfirmArchive] = useState(false);
-  return (
-    <article className="habit-card" aria-label={habit.name} aria-busy={busy}>
-      <div className="habit-heading">
-        <h2>{habit.name}</h2>
-        <span>{scheduleText(habit.schedule)}</span>
-      </div>
-      <p>{habit.archived ? "Archived" : habit.dueToday ? "Due today" : "Not scheduled today"}</p>
-      <p className="habit-streaks">
-        <span>
-          Current streak: <strong>{habit.currentStreak}</strong>
-        </span>
-        <span>
-          Longest streak: <strong>{habit.longestStreak}</strong>
-        </span>
-      </p>
-      <ol className="habit-history" aria-label="Last 30 days">
-        {habit.history.map((cell) => {
-          const label = `${cell.date}: ${STATES[cell.state]}${cell.state === "checked" && !cell.scheduled ? " (off schedule)" : ""}`;
-          return (
-            <li
-              key={cell.date}
-              className={`habit-day habit-day-${cell.state}`}
-              aria-label={label}
-              title={label}
-            >
-              <span aria-hidden="true">{SYMBOLS[cell.state]}</span>
-              <span className="habit-day-date">{cell.date.slice(8)}</span>
-            </li>
-          );
-        })}
-      </ol>
-      <details className="habit-history-text">
-        <summary>History dates and states</summary>
-        <ul>
-          {habit.history.map((cell) => (
-            <li key={cell.date}>
-              <time dateTime={cell.date}>{cell.date}</time>: {STATES[cell.state]}
-              {cell.state === "checked" && !cell.scheduled ? " (off schedule)" : ""}
-            </li>
-          ))}
-        </ul>
-      </details>
-      <div className="todo-edit-actions">
-        {!habit.archived && (
-          <Button
-            variant={habit.checkedToday ? "secondary" : "primary"}
-            disabled={busy || (!habit.dueToday && !habit.checkedToday)}
-            onClick={() => void mutate(() => checkHabit(habit, today))}
-          >
-            {habit.checkedToday ? "Undo today's check-in" : "Check in today"}
-          </Button>
-        )}
-        <Button
-          disabled={busy || editHabit !== null}
-          onClick={() => {
-            setEditHabit(habit);
-          }}
-        >
-          Edit
-        </Button>
-        {habit.archived ? (
-          <Button
-            disabled={busy}
-            onClick={() => void mutate(() => updateHabit(habit, { archived: false }))}
-          >
-            Restore
-          </Button>
+      {!page && !message && <p className="page-note">Loading habits...</p>}
+      {page?.items.length === 0 &&
+        (page.nextCursor ? (
+          <p className="page-note">No matching habits on this page. Load more to keep looking.</p>
         ) : (
-          <Button
-            disabled={busy}
-            onClick={() => {
-              setConfirmArchive(true);
-            }}
-          >
-            Archive
-          </Button>
-        )}
-      </div>
-      {confirmArchive && (
-        <div className="habit-confirm">
-          <p>
-            Archive this habit? It will be hidden from Active and check-ins will be locked. Missed
-            scheduled days still count; archiving does not pause streaks.
-          </p>
-          <Button
-            disabled={busy}
-            onClick={() => void mutate(() => updateHabit(habit, { archived: true }))}
-          >
-            Confirm archive
-          </Button>
-          <Button
-            disabled={busy}
-            onClick={() => {
-              setConfirmArchive(false);
-            }}
-          >
-            Cancel archive
-          </Button>
+          <section className="empty-tile empty-habits">
+            <h2>{archived ? "No archived habits" : "No active habits"}</h2>
+            {!archived && (
+              <Button
+                onClick={() => {
+                  openAdd("habit");
+                }}
+              >
+                Add a habit
+              </Button>
+            )}
+          </section>
+        ))}
+      {page && page.items.length > 0 && (
+        <div className="bands">
+          {page.items.map((habit, index) => (
+            <HabitBand
+              key={habit.habitId}
+              habit={habit}
+              index={index}
+              busy={stale || busy.has(habit.habitId)}
+              onCheck={() => void mutate(habit.habitId, () => checkHabit(habit, page.today))}
+              onRestore={() =>
+                void mutate(habit.habitId, () => updateHabit(habit, { archived: false }))
+              }
+              onEdit={() => {
+                setEditing(habit);
+              }}
+            />
+          ))}
         </div>
       )}
-      {editHabit && (
-        <HabitForm
-          initial={editHabit}
-          disabled={busy}
-          submitLabel="Save habit"
-          onCancel={() => {
-            setEditHabit(null);
+      {page?.nextCursor && (
+        <Button
+          className="load-more"
+          onClick={() => void loadMore()}
+          disabled={loadingMore || refreshing || stale}
+        >
+          {loadingMore ? "Loading..." : "Load more"}
+        </Button>
+      )}
+      {editing && (
+        <EditHabitPanel
+          habit={editing}
+          busy={stale || busy.has(editing.habitId)}
+          onClose={() => {
+            setEditing(null);
           }}
-          onSave={async (fields) => {
-            const saved = await mutate(() => updateHabit(editHabit, fields));
-            if (saved) setEditHabit(null);
-            return saved;
-          }}
+          onSave={(fields) => mutate(editing.habitId, () => updateHabit(editing, fields), true)}
+          onArchive={() =>
+            mutate(editing.habitId, () => updateHabit(editing, { archived: true }), true)
+          }
         />
       )}
-    </article>
-  );
-}
-
-function HabitForm({
-  initial,
-  disabled,
-  submitLabel,
-  onSave,
-  onCancel,
-}: {
-  initial?: Habit;
-  disabled: boolean;
-  submitLabel: string;
-  onSave: (fields: HabitFields) => Promise<boolean>;
-  onCancel?: () => void;
-}) {
-  const [name, setName] = useState(initial?.name ?? "");
-  const [daily, setDaily] = useState(!initial || initial.schedule === "daily");
-  const [days, setDays] = useState<number[]>(
-    initial && initial.schedule !== "daily" ? initial.schedule : [],
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
-  // Keep the version shown when editing began, even if focus refresh updates props.
-  const [original] = useState(initial);
-  const schedule: Schedule = daily || days.length === 7 ? "daily" : days;
-  const submit = async (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (
-      !name.trim() ||
-      Array.from(name.trim()).length > 100 ||
-      Array.from(name.trim()).some(
-        (character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127,
-      )
-    ) {
-      setError("Use a name of 1 to 100 characters on one line.");
-      return;
-    }
-    if (!daily && days.length === 0) {
-      setError("Choose at least one weekday.");
-      return;
-    }
-    if (original && !sameSchedule(original.schedule, schedule) && !confirm) {
-      setConfirm(true);
-      return;
-    }
-    setError(null);
-    await onSave({ name: name.trim(), schedule });
-  };
-  return (
-    <form className="habit-form" onSubmit={(event) => void submit(event)}>
-      <fieldset disabled={disabled}>
-        <Field label="Habit name">
-          {(id) => (
-            <input
-              id={id}
-              className="input"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setConfirm(false);
-              }}
-              maxLength={200}
-              required
-            />
-          )}
-        </Field>
-        <label className="habit-choice">
-          <Checkbox
-            checked={daily}
-            onChange={(e) => {
-              setDaily(e.target.checked);
-              setConfirm(false);
-            }}
-          />
-          Every day
-        </label>
-        {!daily && (
-          <fieldset className="habit-weekdays">
-            <legend>Scheduled weekdays</legend>
-            {WEEKDAYS.map((day, i) => (
-              <label className="habit-choice" key={day}>
-                <Checkbox
-                  checked={days.includes(i + 1)}
-                  onChange={(e) => {
-                    setDays((previous) =>
-                      e.target.checked
-                        ? [...previous, i + 1].sort((a, b) => a - b)
-                        : previous.filter((d) => d !== i + 1),
-                    );
-                    setConfirm(false);
-                  }}
-                />
-                {day}
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {error && <p role="alert">{error}</p>}
-        {confirm && (
-          <p role="alert">
-            Changing the schedule recalculates all historical streaks. Existing off-schedule
-            check-ins are kept. Confirm to save this schedule.
-          </p>
-        )}
-        <div className="todo-edit-actions">
-          <Button type="submit" variant="primary">
-            {confirm ? "Confirm schedule change" : submitLabel}
-          </Button>
-          {onCancel && <Button onClick={onCancel}>Cancel edit</Button>}
-        </div>
-      </fieldset>
-    </form>
+    </div>
   );
 }

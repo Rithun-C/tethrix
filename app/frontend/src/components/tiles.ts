@@ -16,7 +16,8 @@ export const PRIORITY_WORDS = {
 
 /** Up to this many items share the height of the screen; with more, the page scrolls. */
 export const ROOMY_LIMIT = 8;
-const HABIT_COLOURS = 3;
+/** Habits take these colours in turn, on Today and on Habits. */
+export const HABIT_COLOURS = 3;
 
 export function toTiles(todos: TodoSummary[], habits: DashboardHabit[]): Tile[] {
   return [

@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from "react";
+import { useState, type ReactNode, type SyntheticEvent } from "react";
 
 import type { HabitFields } from "../api/habits";
 import { Button } from "../ui/Button";
@@ -22,16 +22,29 @@ const HOW_OFTEN = [
 ] as const;
 
 interface HabitFormProps {
+  nameLabel: string;
+  /** The habit being edited. Without it the form starts as a new daily habit. */
+  initial?: HabitFields;
+  /** More buttons, beside the submit button. */
+  actions?: ReactNode;
   submitLabel: string;
   busy: boolean;
   onSubmit: (fields: HabitFields) => void;
 }
 
-/** The fields of a habit, in the add panel. */
-export function HabitForm({ submitLabel, busy, onSubmit }: HabitFormProps) {
-  const [name, setName] = useState("");
-  const [often, setOften] = useState<"daily" | "some">("daily");
-  const [days, setDays] = useState<number[]>([]);
+/** The fields of a habit, in the add and edit panels. */
+export function HabitForm({
+  nameLabel,
+  initial,
+  actions,
+  submitLabel,
+  busy,
+  onSubmit,
+}: HabitFormProps) {
+  const schedule = initial?.schedule ?? "daily";
+  const [name, setName] = useState(initial?.name ?? "");
+  const [often, setOften] = useState<"daily" | "some">(schedule === "daily" ? "daily" : "some");
+  const [days, setDays] = useState<number[]>(schedule === "daily" ? [] : schedule);
   const [error, setError] = useState<string | null>(null);
 
   const submit = (event: SyntheticEvent) => {
@@ -58,7 +71,7 @@ export function HabitForm({ submitLabel, busy, onSubmit }: HabitFormProps) {
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <Field label="What will you repeat?">
+      <Field label={nameLabel}>
         {(id) => (
           <input
             id={id}
@@ -94,9 +107,12 @@ export function HabitForm({ submitLabel, busy, onSubmit }: HabitFormProps) {
           {error}
         </p>
       )}
-      <Button type="submit" variant="primary" disabled={busy}>
-        {submitLabel}
-      </Button>
+      <div className="form-actions">
+        {actions}
+        <Button type="submit" variant="primary" disabled={busy}>
+          {submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }

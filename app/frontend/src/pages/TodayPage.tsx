@@ -325,7 +325,7 @@ function TileButton({ tile, today, wide, disabled, onClick }: TileButtonProps) {
   const colour =
     tile.kind === "todo"
       ? `block-${tile.todo.priority ?? "none"} tile-${tile.todo.priority ?? "none"}`
-      : `tile-habit-${String(tile.colour)}`;
+      : `block-habit-${String(tile.colour)}`;
   const classes = ["tile", tile.done ? "block-done tile-done" : colour, wide ? "tile-wide" : ""];
   let meta: string;
   let hint: string;

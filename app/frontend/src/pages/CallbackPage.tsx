@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { useAuth } from "../auth/AuthProvider";
+import { Splash } from "../components/Splash";
 
 /**
  * Where the sign-in server sends the browser back to, with a one-time code. The code is
@@ -30,16 +31,17 @@ export function CallbackPage() {
 
   if (failed) {
     return (
-      <main className="content">
-        <h1>Sign-in did not finish</h1>
+      <Splash title="Sign-in did not finish">
         <p>The sign-in link may be old or already used.</p>
-        <Link to="/">Sign in again</Link>
-      </main>
+        <Link className="btn btn-outline" to="/">
+          Sign in again
+        </Link>
+      </Splash>
     );
   }
   return (
-    <main className="content">
+    <Splash>
       <p role="status">Signing in...</p>
-    </main>
+    </Splash>
   );
 }
