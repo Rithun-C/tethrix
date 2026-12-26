@@ -1,9 +1,10 @@
 import type { ButtonHTMLAttributes } from "react";
 
-// Satrix UI button (owner's component library, docs/bolts/B5-todos.md section 15):
-// the orbit corner, one primary per view, labels as verbs.
+// The button (docs/bolts/redesign-blocks.md): one primary per view, labels as verbs. "quiet"
+// is the grey one used in the menu and beside headings.
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+export type ButtonVariant =
+  "primary" | "secondary" | "outline" | "ghost" | "quiet" | "ink" | "danger";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;

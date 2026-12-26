@@ -42,7 +42,7 @@ the backend by Vite, the same way CloudFront will do it in AWS.
 ## Start, look, stop
 
 1. Start: `make up`. It builds the images first; the first build downloads the packages.
-2. Open http://localhost:5173. Sign in as `alice`: the dashboard shows today's
+2. Open http://localhost:5173. Sign in as `alice`: the Today page shows the
    date, todos and habits. Stop the backend with `docker compose stop backend`, reload
    the page and it says that something could not be loaded;
    `make up` starts it again.

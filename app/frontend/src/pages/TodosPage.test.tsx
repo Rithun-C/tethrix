@@ -174,7 +174,11 @@ describe("Todos page: views (US-13)", () => {
     expect(within(first).getByText("High")).toBeInTheDocument();
     expect(within(first).getByText("20 Nov")).toBeInTheDocument();
     expect(within(second).queryByText("Overdue")).toBeNull();
-    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    const views = screen.getByRole("navigation", { name: "Todo views" });
+    expect(within(views).getByRole("link", { name: "Today" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("moves between views with the tabs, each with its own address", async () => {

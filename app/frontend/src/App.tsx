@@ -3,7 +3,7 @@ import { Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
 import { RequireAuth } from "./components/RequireAuth";
 import { CallbackPage } from "./pages/CallbackPage";
-import { DashboardPage } from "./pages/DashboardPage";
+import { TodayPage } from "./pages/TodayPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { HabitsPage } from "./pages/HabitsPage";
 import { TodosPage } from "./pages/TodosPage";
@@ -17,7 +17,7 @@ export function App() {
       {/* Everything else needs a sign-in (B4). */}
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
-          <Route index element={<DashboardPage />} />
+          <Route index element={<TodayPage />} />
           <Route path="todos" element={<TodosPage />} />
           <Route path="habits" element={<HabitsPage />} />
           <Route path="*" element={<NotFoundPage />} />

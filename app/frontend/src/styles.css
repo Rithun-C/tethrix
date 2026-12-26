@@ -1,7 +1,7 @@
 /*
- * Tethrix styles. Colours come from the owner's logo canvas, the font is the owner's
- * choice (docs/brand.md), and shapes, sizes and components from the owner's component
- * library Satrix UI (docs/bolts/B5-todos.md section 15).
+ * Tethrix styles: the "Blocks" look (docs/bolts/redesign-blocks.md, docs/brand.md).
+ * Flat coloured blocks fill the screen; bigger means more important. The font and the
+ * logo are the owner's choice.
  *
  * Every value is a design token below; components use the tokens, never a raw value,
  * so dark mode only changes values here. The CSP allows no inline styles
@@ -21,50 +21,36 @@
   --violet-deep: #592aab;
   --lavender: #aa7ff3;
 
-  /* ---- Day side (light) ---- */
-  --bg: #ffffff; /* ground */
-  --surface: #f7f5fa; /* muted: the menu, quiet panels */
-  --raised: #ffffff; /* cards, inputs, the current menu item */
-  --text: #111015; /* ink */
+  /* ---- Blocks: the same in light and dark ---- */
+  --block-ink: #17131f; /* text on every block except violet */
+  --tomato: #ff6b4a; /* high priority, and the main action. Ink on it 7:1 */
+  --yellow: #ffc93c; /* medium priority */
+  --yellow-pale: #ffe3a3; /* low priority */
+  --yellow-faint: #fff3d6; /* no priority */
+  --lilac: #cdb5ff; /* habits, with violet (white on it 5.7:1) */
+
+  /* ---- Ground (light) ---- */
+  --bg: #ffffff;
+  --text: #17131f; /* ink: also the third habit colour and the current menu item */
   --text-muted: #5b5762;
-  --border: #e2dee8;
-  --border-strong: #cfc9d8; /* controls */
-  --border-hover: #8a8594; /* also the checkbox edge: 3:1 on white */
-  --accent: var(--violet);
-  --accent-text: #ffffff;
-  --accent-soft: #f2ebfd; /* violet tint */
-  --accent-soft-text: var(--violet-deep); /* 8.3:1 on the tint */
-  /* The orbit ring (focus). The canvas draws it lavender, which is 2.98:1 on white, under
-     the 3:1 a focus ring needs, so it is violet on light (5.7:1) and lavender on dark. */
-  --ring: var(--violet);
-  --moon: var(--violet); /* "you are here" */
-  --ok: #15803d;
-  --error: #dc2626;
-  --danger-button: #dc2626; /* white on it 4.8:1, in both themes */
-  --danger-button-hover: #b91c1c;
+  --quiet: #eae6ef; /* menu items, finished blocks */
+  --quiet-text: #5b5762; /* 5.7:1 on it */
+  --panel: #ffffff; /* the add, edit and account panels */
+  --ring: #7c3aed; /* focus */
   --danger-text: #b91c1c;
-  --danger-soft: #feecec;
-  --danger-border: #f5c2c2;
-  --danger-panel: #fef5f5;
-  --danger-disc: #fde1e1;
-  --danger-title: #7f1d1d;
-  --danger-body: #991b1b;
-  --disabled-bg: #f7f5fa;
-  --disabled-border: #a39fad;
-  --shade: rgb(17 16 21 / 20%); /* the planet's darker half under a button */
+  --danger-panel: #feecec;
+  --shade: rgb(10 6 24 / 60%); /* behind a panel */
 
   /* Logo parts that change with the background */
   --logo-line: var(--text);
-  /* The canyon: ink on light; cut out in the background colour on dark. */
   --logo-cut: var(--text);
-  --logo-word: var(--text);
   --logo-word-accent: var(--violet);
 
-  /* ---- Shape: the orbit corner (one wider corner, top right) ---- */
-  --radius-xs: 3px 7px 3px 3px; /* badges, checkbox */
-  --radius-sm: 6px 12px 6px 6px; /* controls */
-  --radius-sm-small: 5px 10px 5px 5px; /* small controls */
-  --radius-md: 8px 24px 8px 8px; /* surfaces */
+  /* ---- Shape ---- */
+  --radius-block: 14px;
+  --radius-control: 10px;
+  --radius-small: 6px;
+  --gap: 6px; /* between blocks */
 
   /* ---- Spacing, 4px base ---- */
   --space-1: 4px;
@@ -73,61 +59,34 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --space-12: 48px;
 
-  /* ---- Sizes ---- */
-  --control-sm: 32px;
-  --control-md: 40px;
-  --sidebar-width: 248px;
+  --control: 48px; /* every control is at least 44px high */
+  --menu-height: 76px;
+  --motion: 350ms cubic-bezier(0.3, 0.8, 0.3, 1);
 
-  /* ---- Elevation: four orbits ---- */
-  --elevation-1: none; /* cards: border only */
-  --elevation-2: 0 6px 16px rgb(17 16 21 / 8%); /* menus, toasts */
-  --elevation-3: 0 24px 48px rgb(17 16 21 / 16%); /* dialogs */
-
-  /* ---- Motion: glide and settle, never bounce ---- */
-  --motion-press: 80ms cubic-bezier(0.2, 0, 0, 1);
-  --motion-hover: 140ms cubic-bezier(0.2, 0, 0, 1);
-  --motion-move: 220ms cubic-bezier(0.16, 1, 0.3, 1);
-
-  --font: "Sansation", system-ui, sans-serif;
+  /* Room for a phone's rounded corners and home bar (viewport-fit=cover). */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 
   color-scheme: light;
-  font-family: var(--font);
+  font-family: "Sansation", system-ui, sans-serif;
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.45;
   color: var(--text);
   background: var(--bg);
 }
 
-/* ---- Night side (dark): the canvas's "Dark mode" pattern ---- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0a10; /* space */
-    --surface: #0f0e15;
-    --raised: #15131c; /* orbit 1 */
-    --text: #f3effa; /* starlight */
-    --text-muted: #a39fad;
-    --border: #2a2733;
-    --border-strong: #3a3644;
-    --border-hover: #8a8594;
-    --accent-soft: #22143c;
-    --accent-soft-text: var(--lavender);
-    --moon: var(--lavender);
-    --ring: var(--lavender); /* 6.6:1 on the dark ground */
-    --ok: #4ade80;
-    --error: #f87171;
-    --danger-text: #f87171;
-    --danger-soft: rgb(248 113 113 / 14%);
-    --danger-border: rgb(248 113 113 / 40%);
-    --danger-panel: rgb(248 113 113 / 8%);
-    --danger-disc: rgb(248 113 113 / 18%);
-    --danger-title: #fecaca;
-    --danger-body: #f87171;
-    --disabled-bg: #15131c;
-    --disabled-border: #5b5762;
-    --shade: rgb(0 0 0 / 30%);
-    --elevation-2: 0 6px 16px rgb(0 0 0 / 40%);
+    --bg: #17131f;
+    --text: #ffffff;
+    --text-muted: #bdb5cb;
+    --quiet: #2d2838;
+    --quiet-text: #bdb5cb;
+    --panel: #241f2e;
+    --ring: #cdb5ff;
+    --danger-text: #ff9a84;
+    --danger-panel: #3a1f24;
     --logo-cut: var(--bg);
     --logo-word-accent: var(--lavender);
 
@@ -139,26 +98,48 @@ body {
   margin: 0;
 }
 
-h1 {
-  margin: 0 0 var(--space-6);
-  font-size: 36px;
-  line-height: 40px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+/* The page behind an open panel does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
-/* The orbit ring: focus is a ring with a gap, never only a colour change. */
+h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 44px;
+  font-weight: 700;
+}
+
+h2 {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Focus: a ring with a gap, never only a colour change. */
 :focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
   }
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---- Logo ---- */
@@ -196,154 +177,454 @@ h1 {
 }
 
 .logo-word {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
-  letter-spacing: -0.045em;
   line-height: 1;
-  color: var(--logo-word);
 }
 
 .logo-word-accent {
   color: var(--logo-word-accent);
 }
 
-/* ---- Layout and sidebar ---- */
+/* ---- Frame: the page above, the menu below (phones) ---- */
 
 .layout {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
-}
-
-.menu {
-  width: var(--sidebar-width);
-  flex-shrink: 0;
-  box-sizing: border-box;
-  padding: var(--space-4) 14px;
-  border-right: 1px solid var(--border);
-  background: var(--surface);
-  display: flex;
-  flex-direction: column;
-}
-
-.menu-title {
-  margin: 0 0 var(--space-6);
-  padding: 2px 6px;
-}
-
-/* Items hang off one orbit line; a moon on the line marks the current page. */
-.menu ul {
-  position: relative;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.menu ul::before {
-  content: "";
-  position: absolute;
-  left: 10px;
-  top: 6px;
-  bottom: 6px;
-  width: 1px;
-  background: var(--border-strong);
-}
-
-.menu a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 36px;
-  margin-left: 20px;
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  color: var(--text-muted);
-  text-decoration: none;
-  transition:
-    background var(--motion-hover),
-    color var(--motion-hover);
-}
-
-.menu a:hover {
-  color: var(--text);
-  background: var(--accent-soft);
-}
-
-/* React Router adds class "active" and aria-current="page" to the current link. */
-.menu a.active {
-  font-weight: 700;
-  color: var(--accent-soft-text);
-  background: var(--raised);
-  box-shadow: 0 1px 2px rgb(17 16 21 / 6%);
-}
-
-.menu a.active::before {
-  content: "";
-  position: absolute;
-  left: -15px;
-  top: 13px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--moon);
-  box-shadow: 0 0 0 3px var(--surface);
-}
-
-.menu-account {
-  margin-top: auto;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
-}
-
-.menu-user {
-  margin: 0 0 var(--space-2);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
+  min-height: 100dvh; /* follows the browser's bars as they come and go */
 }
 
 .content {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   box-sizing: border-box;
-  padding: var(--space-8) var(--space-12);
+  padding: calc(var(--space-3) + var(--safe-top)) var(--space-2) var(--space-2);
 }
 
-/* Phones: the menu becomes a bar across the top. */
-@media (width <= 720px) {
+.menu {
+  order: 1;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: var(--gap) var(--space-2) calc(var(--space-2) + var(--safe-bottom));
+  background: var(--bg);
+}
+
+.menu ul {
+  display: flex;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu li {
+  flex: 1;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(var(--menu-height) - 14px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--quiet);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* React Router adds class "active" and aria-current="page" to the current link. */
+.menu-item.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.menu-add {
+  background: var(--tomato);
+  color: var(--block-ink);
+}
+
+.menu-add svg,
+.line-icon {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+}
+
+.menu-add svg {
+  stroke-width: 4;
+}
+
+.line-icon {
+  stroke-width: 2.5;
+}
+
+.menu-title,
+.menu-add-word,
+.menu .menu-account {
+  display: none;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 var(--space-2) var(--space-3);
+}
+
+.page-note,
+.more-links {
+  margin: var(--space-2) var(--space-2) var(--space-4);
+}
+
+.more-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+}
+
+.more-links a,
+.content > p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: inherit;
+}
+
+/* ---- Frame on a computer: the menu is a column on the left ---- */
+
+@media (width >= 900px) {
+  h1 {
+    font-size: 44px;
+    line-height: 56px;
+  }
+
   .layout {
-    flex-direction: column;
-  }
-
-  .menu {
-    width: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .menu ul {
-    flex-flow: row wrap;
-  }
-
-  .menu ul::before,
-  .menu a.active::before {
-    display: none;
-  }
-
-  .menu a {
-    margin-left: 0;
-  }
-
-  .menu-account {
-    margin-top: var(--space-4);
+    flex-direction: row;
   }
 
   .content {
-    padding: var(--space-6) var(--space-4);
+    padding: var(--space-3) var(--space-4) var(--space-4) var(--space-2);
+  }
+
+  .menu {
+    order: 0;
+    top: 0;
+    bottom: auto;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 232px;
+    height: 100vh;
+    padding: var(--space-4);
+  }
+
+  .menu ul {
+    flex-direction: column;
+  }
+
+  .menu li {
+    flex: none;
+  }
+
+  .menu-item {
+    justify-content: flex-start;
+    height: 54px;
+    padding: 0 18px;
+  }
+
+  .menu-title {
+    display: block;
+    margin: 0 0 var(--space-4);
+  }
+
+  .menu-add-word {
+    display: inline;
+  }
+
+  .menu-add svg {
+    display: none;
+  }
+
+  .menu .menu-account {
+    display: flex;
+    margin-top: auto;
+  }
+
+  .page-heading .account-button {
+    display: none;
+  }
+}
+
+/* ---- Tiles: the Today page ---- */
+
+.today {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The rows share the height that is left. When they need more, the page scrolls. */
+.tiles {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.tile-row {
+  display: flex;
+  gap: var(--gap);
+  flex: 10 0 auto;
+  min-height: 96px;
+  transition: flex-grow var(--motion);
+}
+
+.tile-row-high {
+  flex-grow: 15;
+  min-height: 120px;
+}
+
+.tile-row-done {
+  flex-grow: 1;
+  min-height: 72px;
+}
+
+.tile {
+  flex: 10 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) 14px;
+  border: 0;
+  border-radius: var(--radius-block);
+  color: var(--block-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    flex-grow var(--motion),
+    background-color var(--motion);
+}
+
+.tile:disabled {
+  cursor: wait;
+}
+
+/* Up to three lines; the full title is on the Todos page and for screen readers. */
+.tile-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.tile-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.tile-box {
+  flex: none;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 2px solid currentcolor;
+  border-radius: var(--radius-small);
+}
+
+/* The tick is drawn with the text colour, so it works on every block. */
+[aria-pressed="true"] > * > .tile-box::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 11px;
+  margin: 1px auto 0;
+  border: solid currentcolor;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+.tile-high {
+  flex-grow: 12;
+  background: var(--tomato);
+}
+
+.tile-high .tile-title {
+  font-size: 26px;
+}
+
+.tile-high.tile-wide .tile-title {
+  font-size: 40px;
+  line-height: 1.05;
+}
+
+.tile-medium {
+  background: var(--yellow);
+}
+
+.tile-low {
+  background: var(--yellow-pale);
+}
+
+.tile-none {
+  background: var(--yellow-faint);
+}
+
+.tile-habit-0 {
+  background: var(--violet);
+  color: #ffffff;
+}
+
+.tile-habit-1 {
+  background: var(--lilac);
+}
+
+.tile-habit-2 {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.tile-done {
+  flex-grow: 7;
+  background: var(--quiet);
+  color: var(--quiet-text);
+}
+
+.tile-done .tile-title {
+  -webkit-line-clamp: 1;
+  font-size: 17px;
+  text-decoration: line-through;
+}
+
+.tiles-busy .tile-title {
+  -webkit-line-clamp: 2;
+  font-size: 18px;
+}
+
+.tiles-busy .tile-high .tile-title {
+  font-size: 21px;
+}
+
+.done-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 52px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--quiet);
+  color: var(--quiet-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* A block that fills an empty place, or the whole day when it is done. */
+.empty-tile {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: 20px 18px;
+  border-radius: var(--radius-block);
+}
+
+.empty-tile h2 {
+  font-size: 40px;
+  line-height: 1.02;
+}
+
+.empty-tile p {
+  margin: 0;
+  font-size: 18px;
+}
+
+.empty-todos {
+  flex-grow: 2;
+  background: var(--yellow);
+  color: var(--block-ink);
+}
+
+.empty-habits {
+  background: var(--violet);
+  color: #ffffff;
+}
+
+.empty-habits .btn {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: var(--block-ink);
+}
+
+/* These blocks keep their colours in dark mode, so their focus ring does too. */
+.empty-todos .btn-ink {
+  background: var(--block-ink);
+  color: #ffffff;
+}
+
+@media (width >= 900px) {
+  /* Two rows side by side make four columns. */
+  .tiles {
+    flex-flow: row wrap;
+    gap: 8px;
+  }
+
+  .tile-row {
+    flex: 1 1 calc(50% - 8px);
+    gap: 8px;
+    min-height: 200px;
+  }
+
+  .tile-row-high {
+    min-height: 260px;
+  }
+
+  .tile-row-done {
+    min-height: 88px;
+  }
+
+  .tiles-busy .tile-row {
+    min-height: 130px;
+  }
+
+  .tile {
+    padding: var(--space-4) 18px;
+  }
+
+  .tile-high.tile-wide .tile-title {
+    font-size: 52px;
+  }
+
+  .done-row {
+    flex: 1 0 100%;
   }
 }
 
@@ -355,110 +636,74 @@ h1 {
   justify-content: center;
   gap: var(--space-2);
   box-sizing: border-box;
-  height: var(--control-md);
+  min-width: 44px;
+  min-height: var(--control);
   padding: 0 18px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
   font: inherit;
-  font-size: 14px;
-  line-height: 1;
+  font-weight: 700;
+  line-height: 1.1;
   cursor: pointer;
-  transition:
-    background var(--motion-hover),
-    border-color var(--motion-hover),
-    box-shadow var(--motion-hover),
-    transform var(--motion-press);
-}
-
-.btn:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--ring);
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
 }
 
 .btn-sm {
-  height: var(--control-sm);
-  padding: 0 12px;
-  border-radius: var(--radius-sm-small);
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-text);
-  box-shadow: inset 0 -2px 0 var(--shade);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--violet-deep);
-  box-shadow:
-    inset 0 -2px 0 var(--shade),
-    0 0 0 4px var(--accent-soft);
-}
-
-.btn-secondary {
-  background: var(--accent-soft);
-  color: var(--accent-soft-text);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--lavender);
+  background: var(--tomato);
+  color: var(--block-ink);
 }
 
 .btn-outline {
-  border-color: var(--border-strong);
-  background: var(--raised);
-  color: var(--text);
+  border-color: currentcolor;
 }
 
-.btn-outline:hover:not(:disabled) {
-  border-color: var(--lavender);
-  background: var(--accent-soft);
+.btn-quiet,
+.btn-secondary {
+  background: var(--quiet);
 }
 
-.btn-ghost {
-  padding: 0 14px;
-  background: transparent;
-  color: var(--text);
-}
-
-.btn-ghost:hover:not(:disabled) {
-  background: var(--accent-soft);
+.btn-ink {
+  background: var(--text);
+  color: var(--bg);
 }
 
 .btn-danger {
-  background: var(--danger-button);
+  background: #b91c1c; /* white on it 6.5:1 */
   color: #ffffff;
-  box-shadow: inset 0 -2px 0 var(--shade);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: var(--danger-button-hover);
 }
 
 .btn-danger-text {
   color: var(--danger-text);
 }
 
-.btn-danger-text:hover:not(:disabled) {
-  background: var(--danger-soft);
-}
-
-/* Eclipsed: a dashed edge, so it reads as off even without colour. */
+/* A dashed edge, so it reads as off even without colour. */
 .btn:disabled {
-  border: 1px dashed var(--disabled-border);
-  background: var(--disabled-bg);
+  border: 2px dashed var(--text-muted);
+  background: transparent;
   color: var(--text-muted);
-  box-shadow: none;
   cursor: not-allowed;
 }
 
-/* ---- Fields: label, input, textarea, select ---- */
+.account-button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+/* ---- Forms ---- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 
 .field {
   display: flex;
@@ -467,128 +712,191 @@ h1 {
   min-width: 0;
 }
 
-.field-label {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  font-size: 13px;
-  line-height: 20px;
+.field-label,
+.choices legend {
+  padding: 0;
   font-weight: 700;
 }
 
 .field-optional {
-  font-size: 12px;
+  margin-left: var(--space-2);
   font-weight: 400;
   color: var(--text-muted);
 }
 
 .field-error {
   margin: 0;
-  font-size: 12px;
-  line-height: 18px;
+  font-weight: 700;
   color: var(--danger-text);
 }
 
-.field-error::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--error);
-  vertical-align: middle;
-}
-
+/* 16px or more: iPhones zoom the page into a smaller field. */
 .input {
   box-sizing: border-box;
   width: 100%;
-  height: var(--control-md);
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--raised);
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--text);
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 14px;
-  transition:
-    border-color var(--motion-hover),
-    box-shadow var(--motion-hover);
+  font-size: 17px;
 }
 
 .input::placeholder {
   color: var(--text-muted);
 }
 
-.input:hover:not(:disabled) {
-  border-color: var(--border-hover);
-}
-
-.input:focus-visible {
-  outline: none;
-  border-color: var(--violet);
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--ring);
-}
-
 .input[aria-invalid="true"] {
-  border-color: var(--error);
+  border-color: var(--danger-text);
 }
 
 .input:disabled {
   border-style: dashed;
-  border-color: var(--disabled-border);
-  background: var(--disabled-bg);
   color: var(--text-muted);
 }
 
 .textarea {
   height: auto;
-  min-height: 88px;
-  padding: 10px 12px;
-  line-height: 1.5;
+  min-height: 92px;
+  padding: 10px 14px;
   resize: vertical;
 }
 
-.select {
-  padding-right: 32px;
+.select option {
+  background: var(--panel);
 }
 
-/* ---- Checkbox: a small rectangle with the orbit corner ---- */
+/* Choices: radio buttons and checkboxes drawn as a row of buttons. */
+.choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices-row {
+  display: flex;
+  gap: var(--gap);
+  margin-top: 6px;
+}
+
+.choice {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The real control covers its label: it takes the taps and the focus. */
+.choice input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 46px;
+  border: 2px solid var(--text);
+  border-radius: var(--radius-control);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.choice input:checked + span {
+  background: var(--text);
+  color: var(--panel);
+}
+
+.choice input:focus-visible + span {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (width < 350px) {
+  .choice span {
+    font-size: 13px;
+  }
+}
 
 .checkbox {
-  appearance: none;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  width: 18px;
-  height: 18px;
+  flex: none;
+  width: 24px;
+  height: 24px;
   margin: 0;
-  border: 1.5px solid var(--border-hover);
-  border-radius: var(--radius-xs);
-  background: var(--raised) center / 12px no-repeat;
-  cursor: pointer;
-  transition:
-    background-color var(--motion-press),
-    border-color var(--motion-press);
+  accent-color: var(--violet);
 }
 
-.checkbox:checked {
-  border-color: var(--violet);
-  background-color: var(--violet);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+/* ---- Panel: add, edit, account ---- */
+
+.dialog {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - 24px - var(--safe-top));
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-block) var(--radius-block) 0 0;
+  background: var(--panel);
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: slide-up var(--motion);
 }
 
-.checkbox:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--ring);
+.dialog::backdrop {
+  background: var(--shade);
 }
 
-.checkbox:disabled {
-  border-style: dashed;
-  cursor: wait;
+@keyframes slide-up {
+  from {
+    transform: translateY(40%);
+  }
+}
+
+.dialog-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: var(--space-4) var(--space-4) calc(var(--space-6) + var(--safe-bottom));
+}
+
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dialog-heading h2 {
+  font-size: 24px;
+}
+
+.account-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 600px) {
+  .dialog {
+    width: 480px;
+    margin: auto;
+    border-radius: var(--radius-block);
+  }
 }
 
 /* ---- Badge ---- */
@@ -596,32 +904,16 @@ h1 {
 .badge {
   display: inline-flex;
   align-items: center;
-  box-sizing: border-box;
-  height: 22px;
+  height: 24px;
   padding: 0 var(--space-2);
-  border-radius: var(--radius-xs);
-  font-size: 12px;
-  line-height: 1;
+  border-radius: var(--radius-small);
+  background: var(--quiet);
+  font-size: 14px;
   white-space: nowrap;
 }
 
-.badge-default {
-  background: var(--violet);
-  color: #ffffff;
-}
-
-.badge-secondary {
-  background: var(--accent-soft);
-  color: var(--accent-soft-text);
-}
-
-.badge-outline {
-  border: 1px solid var(--border-strong);
-  color: var(--text);
-}
-
 .badge-danger {
-  background: var(--danger-soft);
+  background: var(--danger-panel);
   color: var(--danger-text);
 }
 
@@ -629,129 +921,112 @@ h1 {
 
 .alert {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--gap);
   padding: 14px var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--raised);
+  border-radius: var(--radius-block);
+  background: var(--quiet);
 }
 
 .alert-disc {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-soft-text);
-  font-weight: 700;
+  display: none;
 }
 
 .alert-body {
-  flex: 1;
+  flex: 1 1 200px;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .alert-title {
-  font-size: 14px;
   font-weight: 700;
 }
 
-.alert-text {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
 .alert-danger {
-  border-color: var(--danger-border);
   background: var(--danger-panel);
 }
 
-.alert-danger .alert-disc {
-  background: var(--danger-disc);
-  color: var(--danger-body);
-}
-
 .alert-danger .alert-title {
-  color: var(--danger-title);
+  color: var(--danger-text);
 }
 
-.alert-danger .alert-text {
-  color: var(--danger-body);
-}
-
-/* ---- Toast: bottom right, at most three ---- */
+/* ---- Toast: at most three; at the top on a phone, away from the menu ---- */
 
 .toasts {
   position: fixed;
-  right: var(--space-6);
-  bottom: var(--space-6);
+  top: calc(var(--space-2) + var(--safe-top));
+  right: var(--space-2);
+  left: var(--space-2);
   z-index: 10;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
+  gap: var(--gap);
 }
 
 .toast {
-  box-sizing: border-box;
-  width: min(400px, calc(100vw - 2 * var(--space-4)));
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 14px var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--raised);
-  box-shadow: var(--elevation-2);
+  padding: 10px 10px 10px var(--space-4);
+  border-radius: var(--radius-block);
+  background: var(--text);
+  color: var(--bg);
 }
 
-.toast-moon {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--moon);
+.toast .btn {
+  color: inherit;
 }
 
-.toast-danger .toast-moon {
-  background: var(--error);
+.toast-danger {
+  background: #b91c1c;
+  color: #ffffff;
 }
 
 .toast-body {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .toast-title {
-  font-size: 14px;
   font-weight: 700;
 }
 
-.toast-text {
-  font-size: 13px;
-  color: var(--text-muted);
+@media (width >= 900px) {
+  .toasts {
+    top: auto;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    left: auto;
+    width: 400px;
+  }
 }
 
-@media (width <= 720px) {
-  .toasts {
-    top: var(--space-4);
-    right: var(--space-4);
-    bottom: auto;
-    left: var(--space-4);
-  }
+/*
+ * Until the next two pull requests: the Todos and Habits pages still have their old
+ * layout. These names give their old rules the new colours.
+ */
+:root {
+  --surface: var(--bg);
+  --raised: var(--bg);
+  --border: var(--quiet);
+  --border-strong: var(--text-muted);
+  --accent: var(--violet);
+  --accent-text: #ffffff;
+  --accent-soft-text: var(--ring);
+  --moon: var(--ring);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-block);
+  --motion-hover: 140ms;
+}
 
-  .toast {
-    width: 100%;
-  }
+.todos,
+.habits-page {
+  padding: 0 var(--space-2);
 }
 
 /* ---- Todos page ---- */
@@ -948,53 +1223,6 @@ h1 {
 .todos-loading {
   color: var(--text-muted);
   font-size: 14px;
-}
-
-/* ---- Dashboard: today's todos and habits, side by side where there is room ---- */
-
-.dashboard h1 {
-  margin-bottom: var(--space-2);
-}
-
-.dashboard-date {
-  margin: 0 0 var(--space-6);
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-.dashboard .alert {
-  margin-bottom: var(--space-6);
-}
-
-.dashboard-sections {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
-  align-items: start;
-  gap: var(--space-8);
-}
-
-.dashboard-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.dashboard-heading h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.dashboard-heading a {
-  font-size: 14px;
-  color: var(--accent-soft-text);
-}
-
-.dashboard-streak {
-  flex-shrink: 0;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 /* Habits: the same Satrix UI surfaces, spacing and focus controls as Todos. */

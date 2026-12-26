@@ -14,6 +14,7 @@ import {
   type Schedule,
 } from "../api/habits";
 import { useAuth } from "../auth/AuthProvider";
+import { useShell } from "../components/shell";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Checkbox } from "../ui/Checkbox";
@@ -57,6 +58,7 @@ export function HabitsPage() {
 }
 
 function HabitView({ archived }: { archived: boolean }) {
+  const { added, setTimeZone } = useShell();
   const [page, setPage] = useState<HabitPage | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
@@ -95,6 +97,7 @@ function HabitView({ archived }: { archived: boolean }) {
         if (!life.live || generation !== life.generation) return;
         life.pages = count;
         setPage(result);
+        setTimeZone(result.timeZone);
         setStale(false);
         life.savedPending = false;
         setMessage(null);
@@ -110,7 +113,7 @@ function HabitView({ archived }: { archived: boolean }) {
         if (life.live && generation === life.generation) setRefreshing(false);
       }
     },
-    [archived],
+    [archived, setTimeZone],
   );
 
   useEffect(() => {
@@ -125,7 +128,8 @@ function HabitView({ archived }: { archived: boolean }) {
       life.generation += 1;
       life.controller.abort();
     };
-  }, [refresh]);
+    // Again after the + button saved a habit.
+  }, [refresh, added.habit]);
 
   useEffect(() => {
     const focused = () => {

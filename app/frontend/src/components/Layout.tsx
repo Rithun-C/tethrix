@@ -1,51 +1,112 @@
-import { NavLink, Outlet } from "react-router";
+import { useCallback, useMemo, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router";
 
 import { useAuth } from "../auth/AuthProvider";
 import { TethrixLogo } from "../brand/Logo";
 import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { ToastProvider } from "../ui/Toast";
+import { AddPanel } from "./AddPanel";
+import { ShellContext, type AddKind, type Shell } from "./shell";
 
 const LINKS = [
-  { to: "/", label: "Dashboard" },
+  { to: "/", label: "Today" },
   { to: "/todos", label: "Todos" },
   { to: "/habits", label: "Habits" },
 ] as const;
 
+type Panel = AddKind | "account" | null;
+
 /**
- * The frame around every screen: the menu on the left (the Satrix UI sidebar: items on an
- * orbit line, a moon beside the current one), the current page on the right.
+ * The frame around every screen. On a phone the menu is at the bottom, near the thumb;
+ * on a computer it is a column on the left. The + button and the account panel work the
+ * same on every page.
  */
 export function Layout() {
   const { user, signOut } = useAuth();
+  const { pathname } = useLocation();
+  const [panel, setPanel] = useState<Panel>(null);
+  const [timeZone, setTimeZone] = useState<string | null>(null);
+  const [added, setAdded] = useState<Record<AddKind, number>>({ todo: 0, habit: 0 });
+
+  const close = useCallback(() => {
+    setPanel(null);
+  }, []);
+  const shell = useMemo<Shell>(
+    () => ({
+      openAdd: setPanel,
+      openAccount: () => {
+        setPanel("account");
+      },
+      added,
+      setTimeZone,
+    }),
+    [added],
+  );
 
   return (
     <ToastProvider>
-      <div className="layout">
-        <nav className="menu" aria-label="Main">
-          <p className="menu-title">
-            <TethrixLogo size={36} />
-          </p>
-          <ul>
-            {LINKS.map((link) => (
-              <li key={link.to}>
-                <NavLink to={link.to} end={link.to === "/"}>
-                  {link.label}
-                </NavLink>
+      <ShellContext value={shell}>
+        <div className="layout">
+          <nav className="menu" aria-label="Main">
+            <p className="menu-title">
+              <TethrixLogo size={36} />
+            </p>
+            <ul>
+              {LINKS.map((link) => (
+                <li key={link.to}>
+                  <NavLink className="menu-item" to={link.to} end={link.to === "/"}>
+                    {link.label}
+                  </NavLink>
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
+                  className="menu-item menu-add"
+                  aria-label="Add a todo or habit"
+                  onClick={() => {
+                    setPanel(pathname === "/habits" ? "habit" : "todo");
+                  }}
+                >
+                  <svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true">
+                    <path d="M13 3v20M3 13h20" />
+                  </svg>
+                  <span className="menu-add-word">Add</span>
+                </button>
               </li>
-            ))}
-          </ul>
-          <div className="menu-account">
-            {user?.email && <p className="menu-user">{user.email}</p>}
-            <Button size="sm" onClick={signOut}>
-              Sign out
-            </Button>
-          </div>
-        </nav>
-        <main className="content">
-          {/* React Router puts the page for the current address here. */}
-          <Outlet />
-        </main>
-      </div>
+            </ul>
+            <button type="button" className="menu-item menu-account" onClick={shell.openAccount}>
+              Account
+            </button>
+          </nav>
+          <main className="content">
+            {/* React Router puts the page for the current address here. */}
+            <Outlet />
+          </main>
+        </div>
+
+        {(panel === "todo" || panel === "habit") && (
+          <AddPanel
+            kind={panel}
+            timeZone={timeZone}
+            onClose={close}
+            onAdded={(kind) => {
+              setAdded((old) => ({ ...old, [kind]: old[kind] + 1 }));
+            }}
+          />
+        )}
+        {panel === "account" && (
+          <Dialog title="Account" onClose={close}>
+            <TethrixLogo size={40} />
+            <p className="account-facts">
+              {user?.email && <span>Signed in as {user.email}</span>}
+              {timeZone && <span>Your day follows {timeZone} time</span>}
+            </p>
+            <Button onClick={signOut}>Sign out</Button>
+          </Dialog>
+        )}
+      </ShellContext>
     </ToastProvider>
   );
 }
