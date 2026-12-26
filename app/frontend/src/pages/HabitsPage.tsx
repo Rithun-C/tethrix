@@ -252,7 +252,12 @@ function HabitView({ archived }: { archived: boolean }) {
             Last 30 days, oldest first. ✓ Checked · Not scheduled × Missed ○ Pending today – Before
             creation. Off-schedule check-ins stay visible.
           </p>
-          {refreshing && <p role="status">Refreshing habits...</p>}
+          {/* Always present, so its line never pushes the cards down. Returning to the
+              window starts a refresh in the middle of the click; if the page moved then,
+              the click would land on something else. */}
+          <p role="status" className="habit-refresh">
+            {refreshing ? "Refreshing habits..." : ""}
+          </p>
           {page.items.length === 0 && (
             <p className="todos-empty">
               {page.nextCursor

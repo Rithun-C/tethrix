@@ -968,6 +968,14 @@ h1 {
   font-size: 14px;
   line-height: 1.6;
 }
+/* Keeps its height when empty: see the comment in HabitsPage.tsx. */
+.habit-refresh {
+  min-height: 1.6em;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
 .habit-add,
 .habit-card {
   padding: var(--space-6);

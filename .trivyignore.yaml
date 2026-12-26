@@ -6,27 +6,27 @@ vulnerabilities:
   # F-033. glibc OUTPUT_CHARSET privilege escalation requires attacker-controlled
   # process environment and execution of an AT_SECURE/setuid program. App routes
   # do not spawn programs or allow environment changes; Lambda runs the app non-root.
-  # Debian DSA-6693-1 shipped the fix on 2026-12-08, inside our 14-day cooldown.
-  # Accepted under the existing dependency policy; recheck the rebuilt image's own
-  # publication date before upgrading. This entry expires even if no image is ready.
+  # The first python image with the fix was published on 2026-12-23, so the 14-day rule
+  # allows it from 2027-01-06. This entry ends that day: upgrade the image and delete it.
   - id: CVE-2026-136270
-    statement: "F-033: no application path to controlled environment and privileged program execution; Debian fix is inside the 14-day cooldown"
-    expired_at: 2026-12-22
-  # F-015. zlib in the Debian layer of the python:3.12-slim base image.
-  # A fixed Debian package exists, but no rebuilt base image contains it yet. The bug
-  # is in zlib's gz* file-writing functions, which Python does not use (its gzip module
-  # is written on top of the plain compression functions), so our app cannot reach it.
-  # Ends by itself: Dependabot proposes the rebuilt base image, we merge it, and this
-  # entry is deleted.
-  # Since 2026-11-20 the same zlib CVE is also reported in the Alpine layer of the nginx
-  # image (F-020). nginx uses zlib only to compress responses with the stream functions,
-  # not the gz* file functions, so the same reasoning holds.
+    statement: "F-033: no application path to controlled environment and privileged program execution; the fixed python image is inside the 14-day cooldown"
+    expired_at: 2027-01-06
+
+  # F-034. shadow-utils (login.defs, passwd) in the same python base image. A local
+  # attacker must control an argument that a root process passes to usermod. The image
+  # uses this package only while it is being built (useradd, with fixed values); the
+  # running app is non-root and starts no programs. Same fixed image and date as F-033.
+  - id: CVE-2026-150246
+    statement: "F-034: needs a privileged process passing attacker input to usermod; the app starts no programs and is non-root; the fixed python image is inside the 14-day cooldown"
+    expired_at: 2027-01-06
+
+  # F-015. zlib. Fixed in the python image by the rebuild of 2026-11-24 (Dependabot #41).
+  # What remains is the Alpine layer of the nginx image: nginx uses zlib only to compress
+  # responses with the stream functions, not the gz* file functions that have the bug.
+  # Lab-only image; it never runs in AWS. Ends with a rebuilt nginx image.
   - id: CVE-2026-85091
-    statement: "F-015: fixed in Debian, waiting for a rebuilt python base image; not reachable from Python"
-    expired_at: 2026-12-15
-  - id: CVE-2026-76844
-    statement: "F-015: same zlib package and fix as CVE-2026-85091"
-    expired_at: 2026-12-15
+    statement: "F-015: only the lab-only nginx image still has it; nginx does not use the gz file functions; waiting for a rebuilt nginx image"
+    expired_at: 2027-01-06
 
   # F-017. musl (the C library) in the Alpine layer of the nginx-unprivileged base image
   # (still present in 1.31.7-alpine-slim),
@@ -36,11 +36,21 @@ vulnerabilities:
   # request. Ends when Dependabot proposes a rebuilt nginx image.
   - id: CVE-2026-107891
     statement: "F-017: fixed in Alpine, waiting for a rebuilt nginx image; lab-only image, not reachable from requests"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-06
+
+  # F-035. Two more BusyBox bugs in the same lab-only nginx image: wget resuming an FTP
+  # download, and the shell splitting crafted text. The only wget call is the image's own
+  # health check (plain HTTP to itself), and no request reaches a shell.
+  - id: CVE-2026-124747
+    statement: "F-035: BusyBox wget FTP resume; the lab-only nginx image never uses FTP; waiting for a rebuilt nginx image"
+    expired_at: 2027-01-06
+  - id: CVE-2026-38754
+    statement: "F-035: BusyBox shell denial of service; requests never reach a shell; waiting for a rebuilt nginx image"
+    expired_at: 2027-01-06
 
   # F-027. OpenSSL and zstd in the Debian layer of the python:3.12-slim base image.
-  # Debian has fixed packages, but no rebuilt base image contains them yet (the rebuild
-  # in Dependabot #41 still has all three). The OpenSSL bugs are in its QUIC code: the
+  # Debian has fixed packages. The python image of 2026-12-23 has them and is usable under
+  # the 14-day rule from 2027-01-06. The OpenSSL bugs are in its QUIC code: the
   # app makes no QUIC connections (boto3 uses TLS over TCP, and inbound TLS ends at API
   # Gateway). Python 3.12 has no zstd module, so nothing in the app calls libzstd.
   # Ends by itself: Dependabot proposes a rebuilt base image and these entries go.
