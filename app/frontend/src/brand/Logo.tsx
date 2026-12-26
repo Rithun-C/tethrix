@@ -25,6 +25,15 @@ export function TethrixMark({ size = 32 }: MarkProps) {
   );
 }
 
+/** The word alone, large. */
+export function TethrixWord() {
+  return (
+    <span className="logo-word" role="img" aria-label="Tethrix">
+      teth<span className="logo-word-accent">rix</span>
+    </span>
+  );
+}
+
 /** Mark plus wordmark ("teth" in ink, "rix" in violet). Screen readers hear "Tethrix". */
 export function TethrixLogo({ size = 32 }: MarkProps) {
   return (

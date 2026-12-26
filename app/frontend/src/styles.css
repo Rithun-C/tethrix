@@ -23,7 +23,7 @@
 
   /* ---- Blocks: the same in light and dark ---- */
   --block-ink: #17131f; /* text on every block except violet */
-  --tomato: #ff6b4a; /* high priority, and the main action. Ink on it 7:1 */
+  --tomato: #ff6b4a; /* high priority, and the main action. Ink on it 6.5:1 */
   --yellow: #ffc93c; /* medium priority */
   --yellow-pale: #ffe3a3; /* low priority */
   --yellow-faint: #fff3d6; /* no priority */
@@ -369,6 +369,24 @@ h2 {
   }
 }
 
+/* ---- Block colours: tiles on Today, rows on Todos ---- */
+
+.block-high {
+  background: var(--tomato);
+}
+
+.block-medium {
+  background: var(--yellow);
+}
+
+.block-low {
+  background: var(--yellow-pale);
+}
+
+.block-none {
+  background: var(--yellow-faint);
+}
+
 /* ---- Tiles: the Today page ---- */
 
 .today {
@@ -457,7 +475,8 @@ h2 {
 }
 
 /* The tick is drawn with the text colour, so it works on every block. */
-[aria-pressed="true"] > * > .tile-box::after {
+[aria-pressed="true"] > * > .tile-box::after,
+.todo-tick input:checked + .tile-box::after {
   content: "";
   display: block;
   width: 6px;
@@ -470,7 +489,6 @@ h2 {
 
 .tile-high {
   flex-grow: 12;
-  background: var(--tomato);
 }
 
 .tile-high .tile-title {
@@ -482,36 +500,29 @@ h2 {
   line-height: 1.05;
 }
 
-.tile-medium {
-  background: var(--yellow);
-}
-
-.tile-low {
-  background: var(--yellow-pale);
-}
-
-.tile-none {
-  background: var(--yellow-faint);
-}
-
-.tile-habit-0 {
+/* After .tile, so their text colours win. */
+.block-habit-0 {
   background: var(--violet);
   color: #ffffff;
 }
 
-.tile-habit-1 {
+.block-habit-1 {
   background: var(--lilac);
+  color: var(--block-ink);
 }
 
-.tile-habit-2 {
+.block-habit-2 {
   background: var(--text);
   color: var(--bg);
 }
 
-.tile-done {
-  flex-grow: 7;
+.block-done {
   background: var(--quiet);
   color: var(--quiet-text);
+}
+
+.tile-done {
+  flex-grow: 7;
 }
 
 .tile-done .tile-title {
@@ -628,10 +639,356 @@ h2 {
   }
 }
 
+/* ---- Todos page ---- */
+
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.views {
+  display: flex;
+  gap: 4px;
+}
+
+/* Links, not role="tab": each view has its own address. */
+.view-link {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  background: var(--quiet);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.view-link[aria-current="page"] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.todo-group + .todo-group {
+  margin-top: var(--space-3);
+}
+
+.todo-group h2 {
+  margin: 0 var(--space-2) 6px;
+  font-size: 18px;
+}
+
+.todo-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-row {
+  display: flex;
+  min-height: 60px;
+  border-radius: var(--radius-block);
+  color: var(--block-ink);
+}
+
+.todo-row.block-done {
+  min-height: 52px;
+  color: var(--quiet-text);
+}
+
+.todo-row-high {
+  min-height: 80px;
+}
+
+/* The real checkbox covers its corner of the row, so it is easy to hit. */
+.todo-tick {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+}
+
+.todo-tick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.todo-tick .tile-box {
+  width: 26px;
+  height: 26px;
+}
+
+.todo-tick input:focus-visible + .tile-box {
+  outline: 3px solid currentcolor;
+  outline-offset: 3px;
+}
+
+.todo-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-block);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.todo-open:focus-visible {
+  outline-color: currentcolor;
+  outline-offset: -5px;
+}
+
+.todo-title {
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.todo-row-high .todo-title {
+  font-size: 21px;
+}
+
+.block-done .todo-title {
+  font-size: 17px;
+  text-decoration: line-through;
+}
+
+.todo-due {
+  flex: none;
+  font-size: 15px;
+}
+
+.load-more {
+  margin-top: var(--space-3);
+}
+
+/* ---- Habits page ---- */
+
+.bands {
+  display: grid;
+  gap: var(--gap);
+}
+
+.band {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 204px;
+  padding: var(--space-4);
+  border-radius: var(--radius-block);
+}
+
+.band-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.band-heading > div {
+  min-width: 0;
+}
+
+.band h2 {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.band p {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+
+.band .band-streak {
+  flex: none;
+  margin: 0;
+  font-size: 68px;
+  font-weight: 700;
+  line-height: 0.85;
+}
+
+.band-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Buttons take the band's own text colour, so they work on all of them. */
+.band .btn {
+  flex: 1;
+  border-color: currentcolor;
+  color: inherit;
+}
+
+.band .band-edit {
+  flex: 0 0 76px;
+}
+
+.block-habit-0 .band-check {
+  background: #ffffff;
+  color: var(--violet);
+}
+
+.block-habit-1 .band-check {
+  background: var(--block-ink);
+  color: #ffffff;
+}
+
+.block-habit-2 .band-check {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.band .btn:disabled {
+  border-color: currentcolor;
+  background: transparent;
+  color: inherit;
+}
+
+.band .btn:focus-visible,
+.tile:focus-visible {
+  outline-color: var(--text);
+}
+
+/* The last 30 days, oldest first: filled is done, an outline is missed, and an empty
+   place was not scheduled. Each day also has its words, and the edit panel lists them. */
+.history {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  box-sizing: border-box;
+  height: 19px;
+  border-radius: 4px;
+}
+
+.history .day-checked {
+  background: currentcolor;
+}
+
+.history .day-missed {
+  border: 1.5px solid currentcolor;
+}
+
+.history .day-pending {
+  border: 2px solid currentcolor;
+  background: var(--tomato);
+}
+
+.history-text summary {
+  padding: 11px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.history-text ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+@media (width >= 900px) {
+  .bands {
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 8px;
+  }
+}
+
+/* ---- Before sign-in ---- */
+
+.splash {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 4fr 2fr 1.4fr;
+  gap: var(--gap);
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(var(--space-2) + var(--safe-top)) var(--space-2)
+    calc(var(--space-2) + var(--safe-bottom));
+}
+
+.splash > * {
+  border-radius: var(--radius-block);
+}
+
+/* Ink in light and dark, so the logo always uses its reversed colours here. */
+.splash-message {
+  --logo-line: #ffffff;
+  --logo-cut: var(--block-ink);
+  --logo-word-accent: var(--lilac);
+
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-6) 20px;
+  background: var(--block-ink);
+  color: #ffffff;
+}
+
+.splash-message .logo-word {
+  font-size: 60px;
+}
+
+.splash-message p {
+  margin: var(--space-3) 0 0;
+  font-size: 18px;
+}
+
+.splash-message .btn {
+  margin-top: var(--space-4);
+  color: #ffffff;
+}
+
+.splash-message .btn:focus-visible {
+  outline-color: #ffffff;
+}
+
+@media (width >= 900px) {
+  .splash {
+    grid-template-columns: 3fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .splash-message {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+}
+
 /* ---- Button ---- */
 
 .btn {
   display: inline-flex;
+  text-decoration: none;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
@@ -664,8 +1021,7 @@ h2 {
   border-color: currentcolor;
 }
 
-.btn-quiet,
-.btn-secondary {
+.btn-quiet {
   background: var(--quiet);
 }
 
@@ -680,6 +1036,7 @@ h2 {
 }
 
 .btn-danger-text {
+  border-color: currentcolor;
   color: var(--danger-text);
 }
 
@@ -703,6 +1060,38 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--gap);
+}
+
+.form-actions .btn {
+  flex: 1;
+}
+
+.form-actions .btn-primary {
+  flex: 2;
+}
+
+/* A question that has to be answered before something is lost. */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--danger-text);
+  border-radius: var(--radius-block);
+}
+
+.confirm p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.confirm .confirm-detail {
+  font-weight: 400;
 }
 
 .field {
@@ -765,10 +1154,6 @@ h2 {
   resize: vertical;
 }
 
-.select option {
-  background: var(--panel);
-}
-
 /* Choices: radio buttons and checkboxes drawn as a row of buttons. */
 .choices {
   min-width: 0;
@@ -827,14 +1212,6 @@ h2 {
   .choice span {
     font-size: 13px;
   }
-}
-
-.checkbox {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--violet);
 }
 
 /* ---- Panel: add, edit, account ---- */
@@ -899,24 +1276,6 @@ h2 {
   }
 }
 
-/* ---- Badge ---- */
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-small);
-  background: var(--quiet);
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.badge-danger {
-  background: var(--danger-panel);
-  color: var(--danger-text);
-}
-
 /* ---- Alert ---- */
 
 .alert {
@@ -928,10 +1287,6 @@ h2 {
   padding: 14px var(--space-4);
   border-radius: var(--radius-block);
   background: var(--quiet);
-}
-
-.alert-disc {
-  display: none;
 }
 
 .alert-body {
@@ -1004,373 +1359,4 @@ h2 {
     left: auto;
     width: 400px;
   }
-}
-
-/*
- * Until the next two pull requests: the Todos and Habits pages still have their old
- * layout. These names give their old rules the new colours.
- */
-:root {
-  --surface: var(--bg);
-  --raised: var(--bg);
-  --border: var(--quiet);
-  --border-strong: var(--text-muted);
-  --accent: var(--violet);
-  --accent-text: #ffffff;
-  --accent-soft-text: var(--ring);
-  --moon: var(--ring);
-  --radius-sm: var(--radius-control);
-  --radius-md: var(--radius-block);
-  --motion-hover: 140ms;
-}
-
-.todos,
-.habits-page {
-  padding: 0 var(--space-2);
-}
-
-/* ---- Todos page ---- */
-
-/* The page fills the space beside the menu (owner's review, 2026-11-22). */
-.todos {
-  width: 100%;
-}
-
-/* Orbit tabs: the views sit on a line; the current one has a moon at the end of its
-   underline. Links, not role="tab": each view has its own address. */
-.view-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 28px;
-  margin-bottom: var(--space-6);
-  border-bottom: 1px solid var(--border);
-}
-
-.view-tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 44px;
-  font-size: 14px;
-  color: var(--text-muted);
-  text-decoration: none;
-  transition: color var(--motion-hover);
-}
-
-.view-tab:hover {
-  color: var(--text);
-}
-
-.view-tab[aria-current="page"] {
-  font-weight: 700;
-  color: var(--text);
-}
-
-.view-tab[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--violet);
-}
-
-.view-tab[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  right: -4px;
-  bottom: -5px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--moon);
-  box-shadow: 0 0 0 2px var(--bg);
-}
-
-.todo-add {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px 140px auto;
-  align-items: end;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
-}
-
-.todo-add-error {
-  grid-column: 1 / -1;
-}
-
-@media (width <= 720px) {
-  .todo-add {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .todo-add-title,
-  .todo-add-button {
-    grid-column: 1 / -1;
-  }
-}
-
-.todo-list {
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  overflow: hidden;
-}
-
-.todo-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
-  box-sizing: border-box;
-  padding: 10px var(--space-4);
-  border-bottom: 1px solid var(--border);
-}
-
-.todo-item:last-child {
-  border-bottom: 0;
-}
-
-.todo-title {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-1) 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-/* The same title where it does nothing when clicked. */
-.todo-title-text {
-  cursor: default;
-}
-
-.todo-title:not(.todo-title-text):hover:not(:disabled) {
-  color: var(--accent-soft-text);
-}
-
-.todo-item-done .todo-title {
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-
-.todo-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-shrink: 0;
-}
-
-.todo-date {
-  min-width: 52px;
-  text-align: right;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.todo-item-editing {
-  display: block;
-  padding: var(--space-4);
-  background: var(--surface);
-}
-
-.todo-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.todo-edit-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-}
-
-.todo-edit-actions,
-.todo-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.todo-confirm span {
-  margin-right: var(--space-2);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-/* Empty: a dashed orbit marks a place that is still empty. */
-.todos-empty {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-6);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  font-size: 14px;
-  text-align: center;
-}
-
-.todos-loading {
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-/* Habits: the same Satrix UI surfaces, spacing and focus controls as Todos. */
-.habits-page {
-  max-width: 900px;
-}
-.habits-page h1 {
-  margin-bottom: var(--space-2);
-}
-.habit-calendar,
-.habit-legend {
-  color: var(--text-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-/* Keeps its height when empty: see the comment in HabitsPage.tsx. */
-.habit-refresh {
-  min-height: 1.6em;
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.habit-add,
-.habit-card {
-  padding: var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  margin-bottom: var(--space-4);
-}
-.habit-add h2,
-.habit-card h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 18px;
-  overflow-wrap: anywhere;
-}
-.habit-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.habit-heading > span {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-.habit-streaks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-}
-.habit-form {
-  margin-top: var(--space-4);
-}
-.habit-form > fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.habit-choice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 14px;
-}
-.habit-weekdays {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  border: 1px solid var(--border);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-}
-.habit-weekdays legend {
-  padding: 0 var(--space-1);
-  font-size: 14px;
-}
-.habit-confirm {
-  margin-top: var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-}
-.habit-confirm p {
-  line-height: 1.6;
-}
-.habit-confirm .btn + .btn {
-  margin-left: var(--space-2);
-}
-.habit-history {
-  display: grid;
-  grid-template-columns: repeat(15, minmax(0, 1fr));
-  gap: 4px;
-  padding: 0;
-  margin: var(--space-4) 0;
-  list-style: none;
-}
-.habit-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  background: var(--raised);
-}
-.habit-day-checked {
-  background: var(--accent);
-  color: var(--accent-text);
-}
-.habit-day-missed {
-  border-style: dashed;
-}
-.habit-day-beforeCreation {
-  color: var(--text-muted);
-}
-.habit-day-date {
-  font-size: 10px;
-}
-.habit-day-pending {
-  border: 2px solid var(--border-strong);
-}
-@media (max-width: 480px) {
-  .habit-history {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-  .habit-add,
-  .habit-card {
-    padding: var(--space-3);
-  }
-}
-.habit-history-text {
-  margin-bottom: var(--space-4);
-  font-size: 14px;
-}
-.habit-history-text summary {
-  cursor: pointer;
-}
-.habit-history-text summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
 }

@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 
 import { useAuth } from "../auth/AuthProvider";
+import { Button } from "../ui/Button";
+import { Splash } from "./Splash";
 
 /** Shows the pages inside it only to a signed-in user; anyone else goes to sign-in. */
 export function RequireAuth() {
@@ -16,23 +18,21 @@ export function RequireAuth() {
   if (status === "signedIn") return <Outlet />;
   if (status === "error") {
     return (
-      <main className="content">
-        <h1>Sign-in is not available</h1>
+      <Splash title="Sign-in is not available">
         <p>The sign-in service could not be reached. Try again in a moment.</p>
-        <button
-          type="button"
+        <Button
           onClick={() => {
             signIn(here);
           }}
         >
           Try again
-        </button>
-      </main>
+        </Button>
+      </Splash>
     );
   }
   return (
-    <main className="content">
+    <Splash>
       <p role="status">{status === "loading" ? "Loading..." : "Going to the sign-in page..."}</p>
-    </main>
+    </Splash>
   );
 }

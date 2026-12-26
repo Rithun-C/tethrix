@@ -71,6 +71,7 @@ export function AddPanel({ kind: first, timeZone, onClose, onAdded }: AddPanelPr
       {kind === "todo" ? (
         <TodoForm
           today={today}
+          titleLabel="What needs doing?"
           submitLabel="Add todo"
           busy={busy}
           onSubmit={({ title, dueDate, priority }) =>
@@ -88,6 +89,7 @@ export function AddPanel({ kind: first, timeZone, onClose, onAdded }: AddPanelPr
         />
       ) : (
         <HabitForm
+          nameLabel="What will you repeat?"
           submitLabel="Add habit"
           busy={busy}
           onSubmit={(fields) => void save(() => createHabit(fields), "Habit added", "")}

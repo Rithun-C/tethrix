@@ -161,6 +161,7 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-12-07 | B6 closed: merges to `main` deploy through GitHub Actions with OIDC (no AWS keys), the owner's approval and smoke; GitHub's immutable subjects in the trust policies (F-032). Fast-way rollback drill, theory answers, journal entries (B1 to B6) and Cost Log balances carried over as owner tasks |
 | 2026-12-26 | Journal and Pages removed from the project. Their seven tasks are on the tracker's Maybe page; the KMS lab (B8-03) and KMS theory (B8-09) moved to B11 because they need neither. There is no bolt B8 now: B9 follows B7 |
 | 2026-12-26 | The owner asked to finish the dashboard. B9-01 and B9-02 built from the approved US-50 and I-03, without journal and pages (`docs/bolts/B9-dashboard.md`) |
+| 2026-12-26 | Blocks redesign approved with all four decisions (`docs/bolts/redesign-blocks.md`): a tap on a Today tile finishes it; Dashboard is renamed Today (the API path stays `/dashboard`); Todos has two views, Open and Done; three pull requests and one deploy. Replaces the Satrix UI look; font and logo stay |
 
 B7 design approved 2026-12-11 with all recommendations (`docs/bolts/B7-habits.md`,
 ADR-0009): current-schedule streak recalculation, archive without pausing, scheduled
@@ -441,3 +442,9 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
   backend and 110 frontend tests. Next: owner merges and approves the deploy. Still open:
   B7 closing (pull request 56), then B9-03 (data export) and B9-04 (account deletion),
   which need a design first.
+- 2026-12-26: Dashboard merged (#77). Blocks redesign built in three stacked pull requests:
+  #78 (Today, menu, add panel) merged and deployed `d451174`; #79 (Todos) went into the
+  branch of #78, not into `main`; `claude/blocks-habits` carries Todos and Habits to
+  `main`. Frontend only: no API, Terraform, cost or package change. 142 frontend tests;
+  `make check` passes. Tracker task B9-06. Next: owner merges the last one, approves the
+  deploy, and checks the app on a real phone.

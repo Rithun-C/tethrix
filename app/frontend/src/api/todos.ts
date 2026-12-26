@@ -2,8 +2,8 @@
 
 import { apiFetch } from "./client";
 
-export const VIEWS = ["today", "upcoming", "all", "completed"] as const;
-export type View = (typeof VIEWS)[number];
+/** The API also has "upcoming"; the app no longer uses it. */
+export type View = "today" | "all" | "completed";
 
 export type Priority = "low" | "medium" | "high";
 
@@ -47,10 +47,6 @@ export interface TodoChanges {
   completed?: boolean;
 }
 
-export function isView(value: string | null): value is View {
-  return value !== null && (VIEWS as readonly string[]).includes(value);
-}
-
 export function listTodos(view: View, cursor?: string, signal?: AbortSignal): Promise<TodoPage> {
   const params = new URLSearchParams({ view });
   if (cursor) params.set("cursor", cursor);
@@ -71,15 +67,6 @@ export function updateTodo(todoId: string, changes: TodoChanges): Promise<Todo> 
 
 export function deleteTodo(todoId: string): Promise<void> {
   return apiFetch<undefined>(`/todos/${encodeURIComponent(todoId)}`, { method: "DELETE" });
-}
-
-/** Does this todo belong in this view, as the server decides it (I-08)? */
-export function fitsView(todo: TodoSummary, view: View, today: string): boolean {
-  if (view === "completed") return todo.completed;
-  if (todo.completed) return false;
-  if (view === "all") return true;
-  if (!todo.dueDate) return false;
-  return view === "today" ? todo.dueDate <= today : todo.dueDate > today;
 }
 
 /** The server's order for a view: open ones by due date (undated last), then creation;

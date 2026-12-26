@@ -7,9 +7,17 @@ export type Tile =
   | { kind: "todo"; id: string; done: boolean; todo: TodoSummary }
   | { kind: "habit"; id: string; done: boolean; habit: DashboardHabit; colour: number };
 
+/** Colour is never the only sign: the priority is also there in words. */
+export const PRIORITY_WORDS = {
+  high: "High priority",
+  medium: "Medium priority",
+  low: "Low priority",
+} as const;
+
 /** Up to this many items share the height of the screen; with more, the page scrolls. */
 export const ROOMY_LIMIT = 8;
-const HABIT_COLOURS = 3;
+/** Habits take these colours in turn, on Today and on Habits. */
+export const HABIT_COLOURS = 3;
 
 export function toTiles(todos: TodoSummary[], habits: DashboardHabit[]): Tile[] {
   return [
