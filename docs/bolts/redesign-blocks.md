@@ -1,0 +1,111 @@
+# Design: the Blocks redesign
+
+- Status: approved by the owner on 2026-12-26 with all four decisions. Pull request 1 (Today
+  page, menu, add panel) written on `claude/blocks-today`.
+- Asked for: a unique look for the whole app, best on a phone, with the best UX. The owner
+  chose the direction "Blocks" from three (Orbit, Blocks, Punch card).
+- Screens: private design canvas, page "Blocks design":
+  https://claude.ai/artifact/FkSXo2UqdidJh8YSfzyiPx
+- Scope: frontend only. No change to the API, the database, Terraform or cost, and no new
+  package.
+
+## 1. The idea
+
+The day fills the screen. Each todo and habit due today is a coloured tile, and a more
+important one is bigger. Finishing a tile makes it small and grey, so the others grow.
+
+Why: a list makes every item look equal. Here the size answers "what should I do first?"
+before you read a word, and the whole tile is the button.
+
+## 2. What it fixes on a phone
+
+Measured on the current app at 375 x 812:
+
+| Problem now | In Blocks |
+|---|---|
+| Logo, menu and sign-out take the top quarter of every screen | One title line. The menu is at the bottom, near the thumb |
+| The add form sits above the todos and habits and pushes them down | A + button opens a panel from the bottom |
+| Small tick boxes and links | Every control is at least 44 px high |
+
+## 3. Screens
+
+| Screen | What it does |
+|---|---|
+| Today (was Dashboard) | Tiles for overdue and due todos and for habits scheduled today. Tap a tile to finish it, tap again to undo |
+| Todos | Two views: Open (grouped Late, Today, Next 7 days, Later, No date) and Done. The box on the left finishes a todo; the rest of the row opens it for editing |
+| Habits | One band for each habit: streak, last 30 days, check in, edit. Two views: Active and Archived |
+| Panel | Add or edit a todo or habit. Slides up on a phone, centred on a computer |
+| Account | Email, time zone, sign out |
+| Signing in | Shown by our app while it goes to Cognito. The Cognito page itself does not change |
+
+## 4. Rules
+
+Tiles on Today:
+
+- Order: todos by due date, as the API returns them, paired with habits. The first todo
+  gets the full width.
+- Up to 8 items: the tiles share the screen height.
+- More than 8: tiles get a small fixed minimum height, finished ones fold into one "Done
+  today" row, and the page scrolls. The limits stay 50 todos and 20 habits, with "See more".
+- Long titles are cut after three lines on a tile. The full title is in the edit panel and
+  is read by screen readers.
+- A finished tile stays in its place until the page is opened again, so a wrong tap is
+  easy to undo.
+
+Colours (text on them is ink `#17131F`, or white on violet):
+
+| Colour | Use |
+|---|---|
+| Tomato `#FF6B4A` | High priority, and the main action |
+| Yellow `#FFC93C` | Medium priority |
+| Pale yellow `#FFE3A3`, `#FFF3D6` | Low priority, no priority |
+| Violet `#7C3AED`, lilac `#CDB5FF`, ink | Habits, in turn |
+| Grey `#EAE6EF`, dark `#2D2838` | Finished |
+
+Warm means todo, violet means habit. Colour is never the only sign: tile labels and the
+edit panel also give the priority in words, and lateness is written out.
+
+The dark version keeps the same tiles on an ink background. The app follows the phone's
+setting, as it does now. The font stays Sansation and the logo does not change.
+
+Computer: the menu becomes a column on the left and the tiles use four columns.
+
+## 5. What stays the same
+
+- A todo tick shows at once and is put back if the server refuses. A habit check-in waits
+  for the server.
+- Delete, archive and a schedule change still ask first.
+- "Load more", error messages with "Try again", and the text version of the habit history.
+- Old links such as `/todos?view=today` still open Todos.
+
+## 6. How it is built
+
+- Colours, sizes and spacing are tokens in `styles.css`; `docs/brand.md` is updated.
+- Tile sizes come from CSS classes, because the Content Security Policy blocks inline
+  style attributes in HTML.
+- The panel uses the browser's `<dialog>` element. Why: it keeps keyboard focus inside and
+  closes with Escape without a library.
+- Everything a user types is still shown as text, never as HTML (stored XSS, SR-35).
+- Movement is off when the phone asks for reduced motion.
+
+## 7. Work plan
+
+Three pull requests, and one deploy after the third. Why: deploying in between would show
+a half-changed app.
+
+1. Tokens, menu, panel and the Today page.
+2. Todos: groups, Done view, edit panel.
+3. Habits, account, signing in, error pages, computer layout, `brand.md` and other docs.
+
+Tests: the existing frontend tests are updated, with new ones for tile order and size, the
+busy day, all done, the panel by keyboard, and HTML shown as text. Then a browser check at
+360, 390, 768 and 1280 px, light and dark, and the owner's check on a real phone.
+
+## 8. Decisions to approve
+
+| # | Decision | Recommended | Other choice |
+|---|---|---|---|
+| 1 | Tapping a tile on Today | Finishes it. Editing is on Todos | Opens it, with a separate box to finish it |
+| 2 | Name of the first page | Today | Keep Dashboard |
+| 3 | Todos views | Open (grouped by date) and Done | Keep Today, Upcoming, All, Completed |
+| 4 | Deploy | Once, after the third pull request | After each one |

@@ -46,7 +46,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className={`toast toast-${toast.tone}`}
             role={toast.tone === "danger" ? "alert" : "status"}
           >
-            <span className="toast-moon" aria-hidden="true" />
             <div className="toast-body">
               <span className="toast-title">{toast.title}</span>
               {toast.text && <span className="toast-text">{toast.text}</span>}

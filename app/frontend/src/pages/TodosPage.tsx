@@ -17,6 +17,7 @@ import {
   type TodoSummary,
   type View,
 } from "../api/todos";
+import { useShell } from "../components/shell";
 import { TodoRow } from "../components/TodoRow";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -62,6 +63,7 @@ export function TodosPage() {
   const requested = params.get("view");
   const view: View = isView(requested) ? requested : "today";
   const toast = useToast();
+  const { added } = useShell();
 
   const [items, setItems] = useState<TodoSummary[]>([]);
   const [today, setToday] = useState(localToday);
@@ -79,7 +81,8 @@ export function TodosPage() {
     setReloadCount((n) => n + 1);
   }, []);
 
-  const loadKey = `${view}#${String(reloadCount)}`;
+  // A todo added with the + button may belong in this view.
+  const loadKey = `${view}#${String(reloadCount)}#${String(added.todo)}`;
   const state: LoadState = loaded?.key !== loadKey ? "loading" : loaded.ok ? "ready" : "error";
 
   useEffect(() => {
@@ -90,18 +93,18 @@ export function TodosPage() {
         setCursor(page.nextCursor);
         setToday(page.today);
         setEditing(null);
-        setLoaded({ key: `${view}#${String(reloadCount)}`, ok: true });
+        setLoaded({ key: loadKey, ok: true });
       },
       () => {
         if (!controller.signal.aborted) {
-          setLoaded({ key: `${view}#${String(reloadCount)}`, ok: false });
+          setLoaded({ key: loadKey, ok: false });
         }
       },
     );
     return () => {
       controller.abort();
     };
-  }, [view, reloadCount]);
+  }, [view, loadKey]);
 
   const markPending = (id: string, on: boolean) => {
     setPending((current) => {

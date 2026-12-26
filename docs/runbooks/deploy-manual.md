@@ -135,7 +135,7 @@ Then by hand:
 1. Since B4: create your account first (`docs/runbooks/user-accounts.md`,
    `make user-create`). Open the `app_url` address. Expected: Cognito's sign-in page;
    after sign-in (and, the first time, a new password and the authenticator app), the
-   dashboard with today's date and your time zone. The first visit after a while takes a
+   Today page with the date in its heading. The first visit after a while takes a
    few seconds (cold start).
 2. Developer tools, Console tab: no CSP errors.
 3. Logs:
@@ -232,7 +232,7 @@ parent is not on hold), and `use_custom_domain` defaults to `true` on `main`.
 
    Expected: `Failed: 0`, and one INFO line saying the default address still answers.
    Then open `https://tethrix.satrix.in`, sign in (once more: the old address's
-   session does not carry over) and check the dashboard.
+   session does not carry over) and check the Today page.
 
 6. Switch off the default address:
 

@@ -37,19 +37,37 @@ function renderAt(path: string, auth = new FakeAuth(), idleLimitMs?: number) {
   return auth;
 }
 
+async function openAccount() {
+  const menu = screen.getByRole("navigation", { name: "Main" });
+  await userEvent.click(within(menu).getByRole("button", { name: "Account" }));
+}
+
 describe("App, signed in", () => {
-  it("shows the dashboard and who is signed in", async () => {
+  it("shows the day, and who is signed in in the account panel", async () => {
     backend();
     renderAt("/");
 
-    expect(await screen.findByText("Sunday, 22 November 2026")).toBeInTheDocument();
-    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sun 22 November" })).toBeInTheDocument();
+    await openAccount();
+    const panel = screen.getByRole("dialog", { name: "Account" });
+    expect(panel).toHaveTextContent("Signed in as alice@example.com");
+    expect(panel).toHaveTextContent("Your day follows Asia/Kolkata time");
+  });
+
+  it("opens the add panel for the page's own kind", async () => {
+    backend();
+    renderAt("/habits");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add a todo or habit" }));
+
+    expect(screen.getByRole("dialog", { name: "Add" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Habit" })).toBeChecked();
   });
 
   it("sends the access token with API calls", async () => {
     const fetchMock = backend();
     renderAt("/");
-    await screen.findByText("Sunday, 22 November 2026");
+    await screen.findByRole("heading", { name: "Sun 22 November" });
 
     const call = fetchMock.mock.calls.find(([url]) => url === "/api/v1/dashboard") as unknown as [
       string,
@@ -68,7 +86,7 @@ describe("App, signed in", () => {
       within(menu)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Dashboard", "Todos", "Habits"]);
+    ).toEqual(["Today", "Todos", "Habits"]);
   });
 
   it("shows the Tethrix logo in the menu, named for screen readers", async () => {
@@ -102,10 +120,12 @@ describe("App, signed in", () => {
     const user = userEvent.setup();
     const auth = renderAt("/");
 
-    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    await screen.findByRole("navigation", { name: "Main" });
+    await openAccount();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(auth.signOut).toHaveBeenCalledOnce();
-    expect(screen.queryByText("alice@example.com")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("goes back to sign-in when the API answers 401", async () => {
@@ -198,7 +218,7 @@ describe("Idle sign-out (SR-05)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     backend();
     const auth = renderAt("/", new FakeAuth(), 5 * 60 * 1000);
-    await screen.findByText("alice@example.com");
+    await screen.findByRole("navigation", { name: "Main" });
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
@@ -211,7 +231,7 @@ describe("Idle sign-out (SR-05)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     backend();
     const auth = renderAt("/", new FakeAuth(), 5 * 60 * 1000);
-    await screen.findByText("alice@example.com");
+    await screen.findByRole("navigation", { name: "Main" });
 
     for (let minute = 0; minute < 8; minute++) {
       await act(async () => {
