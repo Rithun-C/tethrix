@@ -6,7 +6,14 @@ import { getDashboard, type Dashboard, type DashboardHabit } from "../api/dashbo
 import { checkHabit, profileDate } from "../api/habits";
 import { sortForView, updateTodo, type TodoSummary } from "../api/todos";
 import { useShell } from "../components/shell";
-import { ROOMY_LIMIT, toRows, toTiles, weight, type Tile } from "../components/tiles";
+import {
+  PRIORITY_WORDS,
+  ROOMY_LIMIT,
+  toRows,
+  toTiles,
+  weight,
+  type Tile,
+} from "../components/tiles";
 import { dueText, longDay, shortDay } from "../dates";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -15,8 +22,6 @@ import { useToast } from "../ui/Toast";
 // The Today page (US-50; look: docs/bolts/redesign-blocks.md): today's todos and habits
 // as tiles, from one request. A todo tick shows at once and is put back if the server
 // refuses (B5); a habit check-in waits for the server, which works out the streak (B7).
-
-const PRIORITY_WORDS = { high: "High priority", medium: "Medium priority", low: "Low priority" };
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : "Something went wrong.";
@@ -319,9 +324,9 @@ interface TileButtonProps {
 function TileButton({ tile, today, wide, disabled, onClick }: TileButtonProps) {
   const colour =
     tile.kind === "todo"
-      ? `tile-${tile.todo.priority ?? "none"}`
+      ? `block-${tile.todo.priority ?? "none"} tile-${tile.todo.priority ?? "none"}`
       : `tile-habit-${String(tile.colour)}`;
-  const classes = ["tile", tile.done ? "tile-done" : colour, wide ? "tile-wide" : ""];
+  const classes = ["tile", tile.done ? "block-done tile-done" : colour, wide ? "tile-wide" : ""];
   let meta: string;
   let hint: string;
   if (tile.kind === "todo") {
