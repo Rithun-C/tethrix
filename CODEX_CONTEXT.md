@@ -19,13 +19,13 @@ owner learning tasks as complete.
 
 ## Current position
 
-As recorded on 2026-12-07, B6 (CI/CD) is closed. The owner authorised B7 (Habits) design
-work on 2026-12-11 and approved all seven design recommendations. B7 backend PR #54 is
-merged as `3aae5be`; UI implementation
-is on `codex/b7-frontend`; see `docs/bolts/B7-habits.md` and ADR-0009. B7-01 to B7-03
-are In progress. Backend `make check` passed (316 backend tests); frontend checks now
-pass 96 tests. Local desktop/phone/keyboard review passed. Production deployment,
-owner UI review and closing remain pending. F-033 expires 2026-12-22.
+B6 (CI/CD) is closed. B7 backend PR #54 (`3aae5be`) and UI PR #55 (`8538bc0`) are
+merged and deployed. Runs 48841124661 and 48843705134 each passed 34 smoke checks,
+0 failed. Closing preparation is on `codex/b7-close`; see B7 section 13 and
+`docs/runbooks/habits.md`. Implementation checks passed 316 backend and 96 frontend
+tests and all local/GitHub gates. Signed-in owner/two-user checks, credit balances and
+learning/journal records or explicit carry-over still need confirmation; B7 stays open
+until recorded. F-033 expires 2026-12-22. B8 has not started and needs its own design.
 A dependency pass was due from 2026-12-08.
 The fast-way rollback drill, theory answers, journal entries B1 to B6, and Cost Log
 balances were carried over as owner tasks. Confirm current status in `AGENTS.md`,

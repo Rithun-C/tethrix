@@ -287,6 +287,8 @@ Not part of a normal session: the app is always on. To take everything down:
 
 | Date | Commit | Smoke result | Notes |
 |---|---|---|---|
+| 2026-12-11 | 8538bc0 | 34 passed, 0 failed | B7 UI (#55), pipeline run 48843705134: matching fingerprint, 0 added/1 changed/0 destroyed. Includes backend from #54 |
+| 2026-12-11 | 3aae5be | 34 passed, 0 failed | B7 backend (#54), pipeline run 48841124661: matching fingerprint, 0 added/2 changed/0 destroyed; image and Lambda table permissions |
 | 2026-12-06 | 5ea5d76 | Passed, 0 failed | Rollback drill, normal way: revert of #51 (#52) through the pipeline, 5 min 16 s merge to smoke. Pipeline |
 | 2026-12-06 | 8288996 | Passed, 0 failed | Rollback drill change (#51, a comment in the health route). Pipeline. #50 before it was docs only: plan job said "Nothing to deploy", no approval asked |
 | 2026-12-06 | 4a4c322 | 29 passed, 0 failed | First pipeline deploy (B6, #49): plan role planned one change (Lambda image), owner approved, deploy role built on the arm64 runner, Trivy clean, plan again with the same fingerprint, applied 1 change; smoke in the run. Includes the #46 dependency updates. No account ID in the logs |

@@ -57,6 +57,14 @@ Approve on the web page, after reading the plan summary. GitHub's API could appr
 (`pending_deployments`), but the approval is your gate: it should come from you looking
 at the plan, not from a script.
 
+## When a newer merge is queued behind an approval
+
+Only one deploy runs at a time. If an older run is waiting for approval, a newer merge
+can remain queued. Check the commit on both runs. To deploy only the newest code, the
+owner can cancel the older run while it is still waiting and no apply has started,
+then read and approve the newer run's plan. Let an apply already in progress finish.
+Do not approve an old image thinking it includes a newer merged UI.
+
 ## Redeploy or roll back by hand
 
 - Redeploy main: Actions, `deploy`, "Run workflow", branch `main`, `image_tag` empty.

@@ -1,10 +1,9 @@
 # Design: bolt B7, Habits
 
-- Status: Design approved 2026-12-11 with all seven recommendations. Backend PR #54
-  is merged. UI implementation
-  is on `codex/b7-frontend`; production verification is pending.
+- Status: Backend PR #54 and UI PR #55 are merged. Closing PR is being prepared on
+  `codex/b7-close`. Both production deploys and anonymous smoke passed; signed-in closing checks remain.
 - Stories: US-20 to US-23, plus the common validation, pagination and user-isolation rules.
-- Tracker: B7-01 to B7-04. B7-01 to B7-03 are In progress; deployment and closing remain pending.
+- Tracker: B7-01 to B7-04. B7-01 to B7-04 are In progress; deployment and closing remain pending.
 - Builds on: I-03, I-08, ADR-0001, ADR-0003, ADR-0008 and the B5 Todos implementation.
 - Security requirements: SR-20, SR-21, SR-30, SR-32, SR-35, SR-70 and SR-06.
 
@@ -408,3 +407,44 @@ started. Next: owner reviews PR 2, approves production deployment, then performs
 signed-in two-user smoke checks in the runbook. Cost Log deployment evidence/balance,
 theory, owner journal and explicit bolt-closing approval remain PR 3 work. The local
 session creates no cloud resources or lab charges.
+
+
+## 13. Closing preparation (2026-12-11)
+
+The owner merged UI PR #55 (`8538bc0`) and requested the final PR. The owner then
+initially confirmed deployment/checks were pending, then confirmed both production
+deploys. Codex verified both successful workflows and smoke results. Signed-in checks
+and outstanding owner records are tracked below; they are not inferred from deployment.
+
+| Evidence | Status |
+|---|---|
+| Backend PR #54 (`3aae5be`) | Merged; code/tests/IAM checks passed |
+| UI PR #55 (`8538bc0`) | Merged; 316 backend and 96 frontend tests, all GitHub gates passed |
+| Local browser review | Passed: create/check/undo/edit/archive/restore, desktop/390px and keyboard history |
+| Production deploys | Backend run 48841124661 and UI run 48843705134 succeeded, 2026-12-11 |
+| Anonymous production smoke | Both runs: 34 passed, 0 failed |
+| Signed-in production flow and second-user isolation | Pending; owner confirmed not yet done |
+| T-047 production verification | Pending; local race tests pass |
+| Theory note | Written: `docs/theory/habits-dates-and-transactions.md`; owner answers pending |
+| Journal | Owner's B7 entry pending, plus previous carried entries |
+| Cost Log | B7 deployment row; real credit balances still pending |
+| New AWS lab / hourly resources | None created by Codex; no lab needs teardown |
+| Bolt closing | Requested by owner; pending production evidence and outstanding owner records |
+
+PR 3 adds a plain-language learning note about local dates, scheduled streaks, conditional
+versions, transactions, idempotency and bounded history reads. It links actual code and
+has ten questions for the owner. `docs/runbooks/habits.md` contains the production
+checklist, troubleshooting and exact evidence to record. The deploy runbook explains
+why an old approval can block a newer merged revision.
+
+When production checks pass, record the deployed commit/run and smoke counts in
+`docs/runbooks/deploy-manual.md`, add the authenticated check results here, and update
+ADR-0009/T-047. Update the Cost Log's provisional B7 row with the real deployment date
+and owner-provided balances; blank balances mean unknown, not zero. Do not invent a
+journal entry, hours, balance or learning answers. The owner may explicitly carry those
+learning/accounting tasks forward, as in B5/B6.
+
+Then mark B7-01 to B7-04 Done, update the current status in `AGENTS.md`, `CLAUDE.md` and
+`CODEX_CONTEXT.md`, make the closing PR ready for the owner's review and merge.
+B8 is the next planned bolt, starting with its own design proposal after explicit
+approval. The TipTap/BlockNote and journal encryption decisions remain open for B8.
