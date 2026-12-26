@@ -369,6 +369,24 @@ h2 {
   }
 }
 
+/* ---- Block colours: tiles on Today, rows on Todos ---- */
+
+.block-high {
+  background: var(--tomato);
+}
+
+.block-medium {
+  background: var(--yellow);
+}
+
+.block-low {
+  background: var(--yellow-pale);
+}
+
+.block-none {
+  background: var(--yellow-faint);
+}
+
 /* ---- Tiles: the Today page ---- */
 
 .today {
@@ -457,7 +475,8 @@ h2 {
 }
 
 /* The tick is drawn with the text colour, so it works on every block. */
-[aria-pressed="true"] > * > .tile-box::after {
+[aria-pressed="true"] > * > .tile-box::after,
+.todo-tick input:checked + .tile-box::after {
   content: "";
   display: block;
   width: 6px;
@@ -470,7 +489,6 @@ h2 {
 
 .tile-high {
   flex-grow: 12;
-  background: var(--tomato);
 }
 
 .tile-high .tile-title {
@@ -480,18 +498,6 @@ h2 {
 .tile-high.tile-wide .tile-title {
   font-size: 40px;
   line-height: 1.05;
-}
-
-.tile-medium {
-  background: var(--yellow);
-}
-
-.tile-low {
-  background: var(--yellow-pale);
-}
-
-.tile-none {
-  background: var(--yellow-faint);
 }
 
 .tile-habit-0 {
@@ -508,10 +514,14 @@ h2 {
   color: var(--bg);
 }
 
-.tile-done {
-  flex-grow: 7;
+/* After .tile, so its grey text wins. */
+.block-done {
   background: var(--quiet);
   color: var(--quiet-text);
+}
+
+.tile-done {
+  flex-grow: 7;
 }
 
 .tile-done .tile-title {
@@ -628,6 +638,150 @@ h2 {
   }
 }
 
+/* ---- Todos page ---- */
+
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.views {
+  display: flex;
+  gap: 4px;
+}
+
+/* Links, not role="tab": each view has its own address. */
+.view-link {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  background: var(--quiet);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.view-link[aria-current="page"] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.todo-group + .todo-group {
+  margin-top: var(--space-3);
+}
+
+.todo-group h2 {
+  margin: 0 var(--space-2) 6px;
+  font-size: 18px;
+}
+
+.todo-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-row {
+  display: flex;
+  min-height: 60px;
+  border-radius: var(--radius-block);
+  color: var(--block-ink);
+}
+
+.todo-row.block-done {
+  min-height: 52px;
+  color: var(--quiet-text);
+}
+
+.todo-row-high {
+  min-height: 80px;
+}
+
+/* The real checkbox covers its corner of the row, so it is easy to hit. */
+.todo-tick {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+}
+
+.todo-tick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.todo-tick .tile-box {
+  width: 26px;
+  height: 26px;
+}
+
+.todo-tick input:focus-visible + .tile-box {
+  outline: 3px solid currentcolor;
+  outline-offset: 3px;
+}
+
+.todo-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-block);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.todo-open:focus-visible {
+  outline-color: currentcolor;
+  outline-offset: -5px;
+}
+
+.todo-title {
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.todo-row-high .todo-title {
+  font-size: 21px;
+}
+
+.block-done .todo-title {
+  font-size: 17px;
+  text-decoration: line-through;
+}
+
+.todo-due {
+  flex: none;
+  font-size: 15px;
+}
+
+.load-more {
+  margin-top: var(--space-3);
+}
+
 /* ---- Button ---- */
 
 .btn {
@@ -680,6 +834,7 @@ h2 {
 }
 
 .btn-danger-text {
+  border-color: currentcolor;
   color: var(--danger-text);
 }
 
@@ -703,6 +858,34 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--gap);
+}
+
+.form-actions .btn {
+  flex: 1;
+}
+
+.form-actions .btn-primary {
+  flex: 2;
+}
+
+/* A question that has to be answered before something is lost. */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--danger-text);
+  border-radius: var(--radius-block);
+}
+
+.confirm p {
+  margin: 0;
+  font-weight: 700;
 }
 
 .field {
@@ -1007,8 +1190,7 @@ h2 {
 }
 
 /*
- * Until the next two pull requests: the Todos and Habits pages still have their old
- * layout. These names give their old rules the new colours.
+ * Until the next pull request: the Habits page still has its old layout. These names give their old rules the new colours.
  */
 :root {
   --surface: var(--bg);
@@ -1024,16 +1206,8 @@ h2 {
   --motion-hover: 140ms;
 }
 
-.todos,
 .habits-page {
   padding: 0 var(--space-2);
-}
-
-/* ---- Todos page ---- */
-
-/* The page fills the space beside the menu (owner's review, 2026-11-22). */
-.todos {
-  width: 100%;
 }
 
 /* Orbit tabs: the views sit on a line; the current one has a moon at the end of its
@@ -1088,125 +1262,11 @@ h2 {
   box-shadow: 0 0 0 2px var(--bg);
 }
 
-.todo-add {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px 140px auto;
-  align-items: end;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
-}
-
-.todo-add-error {
-  grid-column: 1 / -1;
-}
-
-@media (width <= 720px) {
-  .todo-add {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .todo-add-title,
-  .todo-add-button {
-    grid-column: 1 / -1;
-  }
-}
-
-.todo-list {
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  overflow: hidden;
-}
-
-.todo-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
-  box-sizing: border-box;
-  padding: 10px var(--space-4);
-  border-bottom: 1px solid var(--border);
-}
-
-.todo-item:last-child {
-  border-bottom: 0;
-}
-
-.todo-title {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-1) 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-/* The same title where it does nothing when clicked. */
-.todo-title-text {
-  cursor: default;
-}
-
-.todo-title:not(.todo-title-text):hover:not(:disabled) {
-  color: var(--accent-soft-text);
-}
-
-.todo-item-done .todo-title {
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-
-.todo-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-shrink: 0;
-}
-
-.todo-date {
-  min-width: 52px;
-  text-align: right;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.todo-item-editing {
-  display: block;
-  padding: var(--space-4);
-  background: var(--surface);
-}
-
-.todo-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.todo-edit-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-}
-
-.todo-edit-actions,
-.todo-confirm {
+.todo-edit-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.todo-confirm span {
-  margin-right: var(--space-2);
-  font-size: 14px;
-  font-weight: 700;
 }
 
 /* Empty: a dashed orbit marks a place that is still empty. */
@@ -1218,11 +1278,6 @@ h2 {
   color: var(--text-muted);
   font-size: 14px;
   text-align: center;
-}
-
-.todos-loading {
-  color: var(--text-muted);
-  font-size: 14px;
 }
 
 /* Habits: the same Satrix UI surfaces, spacing and focus controls as Todos. */

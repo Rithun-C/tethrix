@@ -1,76 +1,60 @@
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { ApiError } from "../api/client";
 import {
-  createTodo,
   deleteTodo,
-  fitsView,
-  getTodo,
-  isView,
   listTodos,
   sortForView,
   updateTodo,
-  type Priority,
-  type Todo,
   type TodoChanges,
   type TodoSummary,
   type View,
 } from "../api/todos";
+import { EditTodoPanel } from "../components/EditTodoPanel";
 import { useShell } from "../components/shell";
+import { groupTodos } from "../components/todoGroups";
 import { TodoRow } from "../components/TodoRow";
+import { browserToday } from "../dates";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
-import { Field } from "../ui/Field";
 import { useToast } from "../ui/Toast";
 
-// The Todos page (B5, US-10 to US-13). Changes are optimistic (B5 decision 4): the list
+// The Todos page (B5, US-10 to US-13; look: docs/bolts/redesign-blocks.md). Changes are optimistic (B5 decision 4): the list
 // changes at once, and if the server refuses, the old copy is put back and a toast
 // says why. Every piece of user text is rendered as React text, never as HTML (SR-35).
 
-const VIEW_LABELS: Record<View, string> = {
-  today: "Today",
-  upcoming: "Upcoming",
-  all: "All",
-  completed: "Completed",
-};
+const VIEWS = {
+  open: { label: "Open", api: "all" },
+  done: { label: "Done", api: "completed" },
+} as const;
+type ViewName = keyof typeof VIEWS;
 
-const EMPTY_TEXT: Record<View, string> = {
-  today: "Nothing due today or overdue.",
-  upcoming: "Nothing due after today.",
-  all: "No open todos. Add one above.",
-  completed: "Nothing completed yet.",
-};
+/** Old links used ?view=completed; every other old view is now part of Open. */
+function viewFrom(requested: string | null): ViewName {
+  return requested === "done" || requested === "completed" ? "done" : "open";
+}
 
 function errorText(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   return "Something went wrong.";
 }
 
-/** The user's date in this browser, until the server says otherwise. */
-function localToday(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 type LoadState = "loading" | "ready" | "error";
-
-let tempIds = 0;
 
 export function TodosPage() {
   const [params] = useSearchParams();
-  const requested = params.get("view");
-  const view: View = isView(requested) ? requested : "today";
+  const viewName = viewFrom(params.get("view"));
+  const view = VIEWS[viewName].api;
   const toast = useToast();
-  const { added } = useShell();
+  const { added, openAdd } = useShell();
 
   const [items, setItems] = useState<TodoSummary[]>([]);
-  const [today, setToday] = useState(localToday);
+  const [today, setToday] = useState(browserToday);
   const [cursor, setCursor] = useState<string | null>(null);
-  // Which load the list on screen belongs to. While it is not the current one, the page
-  // shows "loading" (worked out here, not set inside the effect).
-  const [loaded, setLoaded] = useState<{ key: string; ok: boolean } | null>(null);
+  // Which load the list on screen belongs to. The same view read again keeps the old list
+  // on screen until the new one is there; another view shows "loading".
+  const [loaded, setLoaded] = useState<{ key: string; view: View; ok: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -81,9 +65,10 @@ export function TodosPage() {
     setReloadCount((n) => n + 1);
   }, []);
 
-  // A todo added with the + button may belong in this view.
+  // Also reads again after the + button added a todo.
   const loadKey = `${view}#${String(reloadCount)}#${String(added.todo)}`;
-  const state: LoadState = loaded?.key !== loadKey ? "loading" : loaded.ok ? "ready" : "error";
+  const current = loaded?.key === loadKey || (loaded?.view === view && loaded.ok);
+  const state: LoadState = !current ? "loading" : loaded.ok ? "ready" : "error";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -92,12 +77,11 @@ export function TodosPage() {
         setItems(page.items);
         setCursor(page.nextCursor);
         setToday(page.today);
-        setEditing(null);
-        setLoaded({ key: loadKey, ok: true });
+        setLoaded({ key: loadKey, view, ok: true });
       },
       () => {
         if (!controller.signal.aborted) {
-          setLoaded({ key: loadKey, ok: false });
+          setLoaded({ key: loadKey, view, ok: false });
         }
       },
     );
@@ -119,52 +103,6 @@ export function TodosPage() {
   const refused = (title: string, error: unknown) => {
     toast({ tone: "danger", title, text: errorText(error) });
     if (error instanceof ApiError && (error.status === 404 || error.status === 409)) reload();
-  };
-
-  // ---- Add (US-10) ----
-
-  const add = async (todo: { title: string; dueDate?: string; priority?: Priority }) => {
-    tempIds += 1;
-    const tempId = `tmp-${String(tempIds)}`;
-    const draft: TodoSummary = {
-      todoId: tempId,
-      title: todo.title.trim(),
-      dueDate: todo.dueDate ?? null,
-      priority: todo.priority ?? null,
-      completed: false,
-      completedAt: null,
-    };
-    const shown = fitsView(draft, view, today);
-    if (shown) {
-      setItems((current) => sortForView([...current, draft], view));
-      markPending(tempId, true);
-    }
-    try {
-      const saved = await createTodo(todo);
-      if (shown) {
-        setItems((current) =>
-          sortForView(
-            current.map((t) => (t.todoId === tempId ? saved : t)),
-            view,
-          ),
-        );
-      } else {
-        const where = (["today", "upcoming", "all"] as const).find((v) =>
-          fitsView(saved, v, today),
-        );
-        toast({
-          tone: "info",
-          title: "Todo added",
-          text: `It is in ${VIEW_LABELS[where ?? "all"]}.`,
-        });
-      }
-    } catch (error) {
-      setItems((current) => current.filter((t) => t.todoId !== tempId));
-      refused("The todo was not added", error);
-      throw error;
-    } finally {
-      markPending(tempId, false);
-    }
   };
 
   // ---- Tick and untick (US-11) ----
@@ -263,27 +201,44 @@ export function TodosPage() {
     }
   };
 
+  const edited = items.find((t) => t.todoId === editing);
+  const rows = (todos: TodoSummary[], label: string) => (
+    <ul className="todo-rows" aria-label={label}>
+      {todos.map((todo) => (
+        <TodoRow
+          key={todo.todoId}
+          todo={todo}
+          today={today}
+          busy={pending.has(todo.todoId)}
+          onToggle={() => void toggle(todo)}
+          onEdit={() => {
+            setEditing(todo.todoId);
+          }}
+        />
+      ))}
+    </ul>
+  );
+
   return (
-    <div className="todos">
-      <h1>Todos</h1>
-
-      <nav className="view-tabs" aria-label="Todo views">
-        {(Object.keys(VIEW_LABELS) as View[]).map((v) => (
-          <Link
-            key={v}
-            to={`/todos?view=${v}`}
-            className="view-tab"
-            aria-current={v === view ? "page" : undefined}
-          >
-            {VIEW_LABELS[v]}
-          </Link>
-        ))}
-      </nav>
-
-      {view !== "completed" && <AddTodoForm onAdd={add} />}
+    <div className="page">
+      <header className="page-heading">
+        <h1>Todos</h1>
+        <nav className="views" aria-label="Todo views">
+          {(Object.keys(VIEWS) as ViewName[]).map((name) => (
+            <Link
+              key={name}
+              to={name === "open" ? "/todos" : `/todos?view=${name}`}
+              className="view-link"
+              aria-current={name === viewName ? "page" : undefined}
+            >
+              {VIEWS[name].label}
+            </Link>
+          ))}
+        </nav>
+      </header>
 
       {state === "loading" && (
-        <p className="todos-loading" role="status">
+        <p className="page-note" role="status">
           Loading your todos...
         </p>
       )}
@@ -292,317 +247,56 @@ export function TodosPage() {
         <Alert
           tone="danger"
           title="Your todos could not be loaded"
-          action={
-            <Button size="sm" onClick={reload}>
-              Try again
-            </Button>
-          }
+          action={<Button onClick={reload}>Try again</Button>}
         >
           Check your connection, then try again.
         </Alert>
       )}
 
-      {state === "ready" && items.length === 0 && <p className="todos-empty">{EMPTY_TEXT[view]}</p>}
-
-      {state === "ready" && items.length > 0 && (
-        <ul className="todo-list" aria-label={`${VIEW_LABELS[view]} todos`}>
-          {items.map((todo) =>
-            editing === todo.todoId ? (
-              <li key={todo.todoId} className="todo-item todo-item-editing">
-                <EditTodoForm
-                  todo={todo}
-                  onSave={(changes) => void save(todo, changes)}
-                  onCancel={() => {
-                    setEditing(null);
-                  }}
-                  onDelete={() => void remove(todo)}
-                />
-              </li>
-            ) : (
-              <TodoRow
-                key={todo.todoId}
-                todo={todo}
-                today={today}
-                busy={pending.has(todo.todoId)}
-                onToggle={() => void toggle(todo)}
-                onEdit={() => {
-                  setEditing(todo.todoId);
-                }}
-              />
-            ),
+      {state === "ready" && items.length === 0 && (
+        <section className="empty-tile empty-todos">
+          <h2>{viewName === "open" ? "No open todos" : "Nothing finished yet"}</h2>
+          {viewName === "open" && (
+            <Button
+              variant="ink"
+              onClick={() => {
+                openAdd("todo");
+              }}
+            >
+              Add a todo
+            </Button>
           )}
-        </ul>
+        </section>
       )}
 
+      {state === "ready" &&
+        viewName === "open" &&
+        groupTodos(items, today).map((group) => (
+          <section key={group.name} className="todo-group">
+            <h2>{group.name}</h2>
+            {rows(group.todos, `${group.name} todos`)}
+          </section>
+        ))}
+      {state === "ready" && viewName === "done" && items.length > 0 && rows(items, "Done todos")}
+
       {state === "ready" && cursor && (
-        <Button variant="secondary" onClick={() => void loadMore()} disabled={loadingMore}>
+        <Button className="load-more" onClick={() => void loadMore()} disabled={loadingMore}>
           {loadingMore ? "Loading..." : "Load more"}
         </Button>
       )}
+
+      {edited && (
+        <EditTodoPanel
+          key={edited.todoId}
+          todo={edited}
+          today={today}
+          onClose={() => {
+            setEditing(null);
+          }}
+          onSave={(changes) => void save(edited, changes)}
+          onDelete={() => void remove(edited)}
+        />
+      )}
     </div>
-  );
-}
-
-// ---- Add form ----
-
-function AddTodoForm({
-  onAdd,
-}: {
-  onAdd: (todo: { title: string; dueDate?: string; priority?: Priority }) => Promise<void>;
-}) {
-  const [title, setTitle] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [priority, setPriority] = useState<Priority | "">("");
-  const [error, setError] = useState<string | null>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
-
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    const trimmed = title.trim();
-    if (!trimmed) {
-      setError("Write a title first.");
-      titleRef.current?.focus();
-      return;
-    }
-    setError(null);
-    const todo = {
-      title: trimmed,
-      ...(dueDate ? { dueDate } : {}),
-      ...(priority ? { priority } : {}),
-    };
-    // Optimistic: the form clears at once. If the server refuses, the text comes back.
-    setTitle("");
-    setDueDate("");
-    setPriority("");
-    onAdd(todo).catch(() => {
-      setTitle(todo.title);
-      setDueDate(todo.dueDate ?? "");
-      setPriority(todo.priority ?? "");
-    });
-  };
-
-  return (
-    <form className="todo-add" onSubmit={submit} noValidate>
-      <Field label="Add a todo" className="todo-add-title">
-        {(id) => (
-          <input
-            id={id}
-            ref={titleRef}
-            className="input"
-            value={title}
-            maxLength={200}
-            placeholder="What needs doing?"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-error` : undefined}
-            onChange={(e) => {
-              setTitle(e.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <Field label="Due" optional>
-        {(id) => (
-          <input
-            id={id}
-            className="input"
-            type="date"
-            min="2000-01-01"
-            max="2100-12-31"
-            value={dueDate}
-            onChange={(e) => {
-              setDueDate(e.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <Field label="Priority" optional>
-        {(id) => <PrioritySelect id={id} value={priority} onChange={setPriority} />}
-      </Field>
-      <Button type="submit" variant="primary" className="todo-add-button">
-        Add
-      </Button>
-      {error && (
-        <p className="field-error todo-add-error" role="alert">
-          {error}
-        </p>
-      )}
-    </form>
-  );
-}
-
-function PrioritySelect({
-  id,
-  value,
-  onChange,
-}: {
-  id: string;
-  value: Priority | "";
-  onChange: (value: Priority | "") => void;
-}) {
-  return (
-    <select
-      id={id}
-      className="input select"
-      value={value}
-      onChange={(e) => {
-        onChange(e.target.value as Priority | "");
-      }}
-    >
-      <option value="">None</option>
-      <option value="high">High</option>
-      <option value="medium">Medium</option>
-      <option value="low">Low</option>
-    </select>
-  );
-}
-
-// ---- Edit form ----
-
-interface EditTodoFormProps {
-  todo: TodoSummary;
-  onSave: (changes: TodoChanges) => void;
-  onCancel: () => void;
-  onDelete: () => void;
-}
-
-function EditTodoForm({ todo, onSave, onCancel, onDelete }: EditTodoFormProps) {
-  const [detail, setDetail] = useState<Todo | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [title, setTitle] = useState(todo.title);
-  const [notes, setNotes] = useState("");
-  const [dueDate, setDueDate] = useState(todo.dueDate ?? "");
-  const [priority, setPriority] = useState<Priority | "">(todo.priority ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const titleRef = useRef<HTMLInputElement>(null);
-
-  // The list has no notes (I-08), so the form fetches the one todo (B5 decision 1).
-  useEffect(() => {
-    const controller = new AbortController();
-    getTodo(todo.todoId, controller.signal).then(
-      (full) => {
-        setDetail(full);
-        setNotes(full.notes ?? "");
-      },
-      () => {
-        if (!controller.signal.aborted) setFailed(true);
-      },
-    );
-    titleRef.current?.focus();
-    return () => {
-      controller.abort();
-    };
-  }, [todo.todoId]);
-
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    const trimmed = title.trim();
-    if (!trimmed) {
-      setError("A todo needs a title.");
-      titleRef.current?.focus();
-      return;
-    }
-    const changes: TodoChanges = {};
-    if (trimmed !== todo.title) changes.title = trimmed;
-    if ((dueDate || null) !== todo.dueDate) changes.dueDate = dueDate || null;
-    if ((priority || null) !== todo.priority) changes.priority = priority || null;
-    if (detail && notes !== (detail.notes ?? "")) changes.notes = notes || null;
-    if (Object.keys(changes).length === 0) {
-      onCancel();
-      return;
-    }
-    onSave(changes);
-  };
-
-  return (
-    <form className="todo-edit" onSubmit={submit} noValidate aria-label={`Edit ${todo.title}`}>
-      <Field label="Title">
-        {(id) => (
-          <input
-            id={id}
-            ref={titleRef}
-            className="input"
-            value={title}
-            maxLength={200}
-            aria-invalid={error ? true : undefined}
-            onChange={(e) => {
-              setTitle(e.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <Field label="Notes" optional>
-        {(id) => (
-          <textarea
-            id={id}
-            className="input textarea"
-            value={notes}
-            maxLength={2000}
-            rows={3}
-            disabled={!detail}
-            placeholder={detail ? undefined : failed ? "Notes could not be loaded." : "Loading..."}
-            onChange={(e) => {
-              setNotes(e.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <div className="todo-edit-row">
-        <Field label="Due" optional>
-          {(id) => (
-            <input
-              id={id}
-              className="input"
-              type="date"
-              min="2000-01-01"
-              max="2100-12-31"
-              value={dueDate}
-              onChange={(e) => {
-                setDueDate(e.target.value);
-              }}
-            />
-          )}
-        </Field>
-        <Field label="Priority" optional>
-          {(id) => <PrioritySelect id={id} value={priority} onChange={setPriority} />}
-        </Field>
-      </div>
-      {error && (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
-      )}
-      {confirming ? (
-        <div className="todo-confirm" role="group" aria-label="Confirm delete">
-          <span>Delete this todo for good?</span>
-          <Button variant="danger" onClick={onDelete}>
-            Yes, delete
-          </Button>
-          <Button
-            onClick={() => {
-              setConfirming(false);
-            }}
-          >
-            No
-          </Button>
-        </div>
-      ) : (
-        <div className="todo-edit-actions">
-          <Button type="submit" variant="primary">
-            Save
-          </Button>
-          <Button onClick={onCancel}>Cancel</Button>
-          <Button
-            variant="ghost"
-            className="btn-danger-text"
-            onClick={() => {
-              setConfirming(true);
-            }}
-          >
-            Delete
-          </Button>
-        </div>
-      )}
-    </form>
   );
 }

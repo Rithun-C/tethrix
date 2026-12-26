@@ -153,50 +153,60 @@ function renderTodos(path = "/todos") {
   );
 }
 
-async function list() {
-  return within(await screen.findByRole("list", { name: /todos$/ }));
+/** The rows on screen, whichever group they are in. */
+async function row(title: string): Promise<HTMLElement> {
+  return screen.findByRole("button", { name: (name) => name.startsWith(`Edit ${title} `) });
+}
+const tick = (title: string) => screen.findByRole("checkbox", { name: `Done: ${title}` });
+async function panel() {
+  return within(await screen.findByRole("dialog", { name: "Edit todo" }));
 }
 
 describe("Todos page: views (US-13)", () => {
-  it("opens on Today, with overdue todos marked in words", async () => {
+  it("opens on every open todo, grouped by how soon it is due", async () => {
     const api = new FakeApi();
     api.todos = [
       todo("01JD01", "Water the plants", { dueDate: "2026-11-20", priority: "high" }),
       todo("01JD02", "Call the bank", { dueDate: TODAY }),
       todo("01JD03", "Next week", { dueDate: "2026-11-29" }),
+      todo("01JD04", "Someday"),
     ];
     renderTodos();
 
-    const rows = await list();
-    expect(rows.getAllByRole("listitem")).toHaveLength(2);
-    const [first, second] = rows.getAllByRole("listitem") as [HTMLElement, HTMLElement];
-    expect(within(first).getByText("Overdue")).toBeInTheDocument();
-    expect(within(first).getByText("High")).toBeInTheDocument();
-    expect(within(first).getByText("20 Nov")).toBeInTheDocument();
-    expect(within(second).queryByText("Overdue")).toBeNull();
-    const views = screen.getByRole("navigation", { name: "Todo views" });
-    expect(within(views).getByRole("link", { name: "Today" })).toHaveAttribute(
-      "aria-current",
-      "page",
+    const late = within(await screen.findByRole("list", { name: "Late todos" }));
+    // Late and the priority are in words, not only in colour.
+    expect(late.getByRole("button")).toHaveAccessibleName(
+      "Edit Water the plants 2 days late High priority",
     );
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Late", "Today", "Next 7 days", "No date"]);
+    expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("moves between views with the tabs, each with its own address", async () => {
+  it("shows finished todos in Done, with its own address", async () => {
     const api = new FakeApi();
     api.todos = [todo("01JD01", "Someday"), todo("01JD02", "Done one", { completed: true })];
     const user = userEvent.setup();
     renderTodos();
+    await row("Someday");
 
-    expect(await screen.findByText("Nothing due today or overdue.")).toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "All" }));
-    expect((await list()).getByText("Someday")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "All" })).toHaveAttribute("aria-current", "page");
+    await user.click(screen.getByRole("link", { name: "Done" }));
 
-    await user.click(screen.getByRole("link", { name: "Completed" }));
-    expect((await list()).getByText("Done one")).toBeInTheDocument();
-    expect(api.calls.filter((c) => c.method === "GET" && c.path === "/api/v1/todos")).toHaveLength(
-      3,
-    );
+    expect(await row("Done one")).toBeInTheDocument();
+    expect(screen.queryByText("Someday")).toBeNull();
+    expect(screen.getByRole("link", { name: "Done" })).toHaveAttribute("href", "/todos?view=done");
+  });
+
+  it.each([
+    ["today", "Someday"],
+    ["upcoming", "Someday"],
+    ["completed", "Done one"],
+  ])("still opens old links to ?view=%s", async (view, title) => {
+    const api = new FakeApi();
+    api.todos = [todo("01JD01", "Someday"), todo("01JD02", "Done one", { completed: true })];
+    renderTodos(`/todos?view=${view}`);
+
+    expect(await row(title)).toBeInTheDocument();
   });
 
   it("loads more when there are more than one page", async () => {
@@ -206,10 +216,11 @@ describe("Todos page: views (US-13)", () => {
     const user = userEvent.setup();
     renderTodos("/todos?view=all");
 
-    expect((await list()).getAllByRole("listitem")).toHaveLength(2);
+    await row("one");
+    expect(screen.queryByText("three")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Load more" }));
 
-    expect((await list()).getByText("three")).toBeInTheDocument();
+    expect(await row("three")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
@@ -223,74 +234,48 @@ describe("Todos page: views (US-13)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Your todos could not be loaded");
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect((await list()).getByText("Back again")).toBeInTheDocument();
+    expect(await row("Back again")).toBeInTheDocument();
   });
 });
 
 describe("Todos page: add (US-10)", () => {
-  it("shows the new todo at once, before the server answers", async () => {
+  it("adds from the empty page, and the list shows the new todo", async () => {
     const api = new FakeApi();
     const user = userEvent.setup();
-    renderTodos("/todos?view=all");
-    await screen.findByText("No open todos. Add one above.");
+    renderTodos();
 
-    const gate = api.hold("POST");
-    await user.type(screen.getByLabelText("Add a todo"), "Buy milk");
-    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Add a todo" }));
+    await user.keyboard("Buy milk");
+    await user.click(screen.getByRole("radio", { name: "No date" }));
+    await user.click(screen.getByRole("button", { name: "Add todo" }));
 
-    // Optimistic: on screen, but its controls wait for the server.
-    const rows = await list();
-    expect(rows.getByText("Buy milk")).toBeInTheDocument();
-    expect(rows.getByRole("checkbox", { name: "Done: Buy milk" })).toBeDisabled();
-    expect(screen.getByLabelText("Add a todo")).toHaveValue("");
+    expect(await row("Buy milk")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+      title: "Buy milk",
+      priority: "medium",
+    });
+  });
 
+  it("keeps the list on screen while it is read again", async () => {
+    const api = new FakeApi();
+    api.todos = [todo("01JD01", "Still here")];
+    const user = userEvent.setup();
+    renderTodos();
+    await row("Still here");
+
+    await user.click(screen.getByRole("button", { name: "Add a todo or habit" }));
+    await user.keyboard("Buy milk");
+    const gate = api.hold("GET");
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText("Todo added")).toBeInTheDocument();
+    expect(await row("Still here")).toBeInTheDocument();
     await act(async () => {
       gate.release();
       await Promise.resolve();
     });
-    expect(await rows.findByRole("checkbox", { name: "Done: Buy milk" })).toBeEnabled();
-    expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({ title: "Buy milk" });
-  });
-
-  it("takes the todo away again if the server refuses, and keeps the text", async () => {
-    const api = new FakeApi();
-    api.failNext.POST = 400;
-    const user = userEvent.setup();
-    renderTodos("/todos?view=all");
-    await screen.findByText("No open todos. Add one above.");
-
-    await user.type(screen.getByLabelText("Add a todo"), "Too much");
-    await user.click(screen.getByRole("button", { name: "Add" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("The todo was not added");
-    expect(screen.getByText("No open todos. Add one above.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Add a todo")).toHaveValue("Too much");
-  });
-
-  it("says where a todo went when it is not in this view", async () => {
-    new FakeApi();
-    const user = userEvent.setup();
-    renderTodos("/todos?view=today");
-    await screen.findByText("Nothing due today or overdue.");
-
-    await user.type(screen.getByLabelText("Add a todo"), "Later");
-    await user.type(screen.getByLabelText(/Due/), "2026-12-01");
-    await user.click(screen.getByRole("button", { name: "Add" }));
-
-    expect(await screen.findByText("It is in Upcoming.")).toBeInTheDocument();
-  });
-
-  it("asks for a title instead of sending an empty one", async () => {
-    const api = new FakeApi();
-    const user = userEvent.setup();
-    renderTodos("/todos?view=all");
-    await screen.findByText("No open todos. Add one above.");
-
-    await user.type(screen.getByLabelText("Add a todo"), "   ");
-    await user.click(screen.getByRole("button", { name: "Add" }));
-
-    expect(screen.getByRole("alert")).toHaveTextContent("Write a title first.");
-    expect(api.calls.some((c) => c.method === "POST")).toBe(false);
+    expect(await row("Buy milk")).toBeInTheDocument();
   });
 });
 
@@ -301,7 +286,7 @@ describe("Todos page: tick and untick (US-11)", () => {
     const user = userEvent.setup();
     renderTodos();
 
-    const box = (await list()).getByRole("checkbox", { name: "Done: Tick me" });
+    const box = await tick("Tick me");
     await user.click(box);
 
     expect(box).toBeChecked();
@@ -321,7 +306,7 @@ describe("Todos page: tick and untick (US-11)", () => {
     const user = userEvent.setup();
     renderTodos();
 
-    const box = (await list()).getByRole("checkbox", { name: "Done: Stubborn" });
+    const box = await tick("Stubborn");
     api.failNext.PATCH = 500;
     await user.click(box);
 
@@ -331,22 +316,22 @@ describe("Todos page: tick and untick (US-11)", () => {
 });
 
 describe("Todos page: edit and delete (US-12)", () => {
-  it("edits in place, loads the notes, and sends only what changed", async () => {
+  it("edits in the panel, loads the notes, and sends only what changed", async () => {
     const api = new FakeApi();
     api.todos = [todo("01JD01", "Old title", { notes: "Some notes", dueDate: TODAY })];
     const user = userEvent.setup();
     renderTodos();
 
-    await user.click((await list()).getByRole("button", { name: "Old title" }));
-    const form = await screen.findByRole("form", { name: "Edit Old title" });
-    expect(await within(form).findByDisplayValue("Some notes")).toBeInTheDocument();
+    await user.click(await row("Old title"));
+    const form = await panel();
+    expect(await form.findByDisplayValue("Some notes")).toBeInTheDocument();
 
-    const title = within(form).getByLabelText("Title");
+    const title = form.getByLabelText("Title");
     await user.clear(title);
     await user.type(title, "New title");
-    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await user.click(form.getByRole("button", { name: "Save" }));
 
-    expect((await list()).getByText("New title")).toBeInTheDocument();
+    expect(await row("New title")).toBeInTheDocument();
     expect(api.calls.find((c) => c.method === "PATCH")?.body).toEqual({ title: "New title" });
   });
 
@@ -356,16 +341,16 @@ describe("Todos page: edit and delete (US-12)", () => {
     const user = userEvent.setup();
     renderTodos();
 
-    await user.click((await list()).getByRole("button", { name: "Keep me" }));
-    const form = await screen.findByRole("form", { name: "Edit Keep me" });
-    const title = within(form).getByLabelText("Title");
+    await user.click(await row("Keep me"));
+    const form = await panel();
+    const title = form.getByLabelText("Title");
     await user.clear(title);
     await user.type(title, "Lost change");
     api.failNext.PATCH = 500;
-    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await user.click(form.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Your changes were not saved");
-    expect((await list()).getByText("Keep me")).toBeInTheDocument();
+    expect(await row("Keep me")).toBeInTheDocument();
   });
 
   it("deletes only after Yes, in the page", async () => {
@@ -374,7 +359,7 @@ describe("Todos page: edit and delete (US-12)", () => {
     const user = userEvent.setup();
     renderTodos();
 
-    await user.click((await list()).getByRole("button", { name: "Delete me" }));
+    await user.click(await row("Delete me"));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     const confirm = screen.getByRole("group", { name: "Confirm delete" });
     expect(confirm).toHaveTextContent("Delete this todo for good?");
@@ -385,7 +370,7 @@ describe("Todos page: edit and delete (US-12)", () => {
     await user.click(screen.getByRole("button", { name: "Delete" }));
     await user.click(screen.getByRole("button", { name: "Yes, delete" }));
 
-    expect(await screen.findByText("Nothing due today or overdue.")).toBeInTheDocument();
+    expect(await screen.findByText("No open todos")).toBeInTheDocument();
     expect(api.todos).toHaveLength(0);
   });
 
@@ -395,13 +380,13 @@ describe("Todos page: edit and delete (US-12)", () => {
     const user = userEvent.setup();
     renderTodos();
 
-    await user.click((await list()).getByRole("button", { name: "Survivor" }));
+    await user.click(await row("Survivor"));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     api.failNext.DELETE = 500;
     await user.click(screen.getByRole("button", { name: "Yes, delete" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The todo was not deleted");
-    expect((await list()).getByText("Survivor")).toBeInTheDocument();
+    expect(await row("Survivor")).toBeInTheDocument();
   });
 });
 
@@ -412,8 +397,7 @@ describe("Todos page: user text is only ever text (SR-35)", () => {
     api.todos = [todo("01JD01", payload, { dueDate: TODAY })];
     renderTodos();
 
-    const rows = await list();
-    expect(rows.getByText(payload)).toBeInTheDocument();
+    expect(await screen.findByText(payload)).toBeInTheDocument();
     expect(document.querySelector("img")).toBeNull();
     expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
   });
