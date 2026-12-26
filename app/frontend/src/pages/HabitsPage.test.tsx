@@ -152,6 +152,23 @@ it("allows undo on an off-schedule day but disallows a new check-in", async () =
   );
 });
 
+it("keeps the refresh line in place so a focus refresh cannot move the buttons", async () => {
+  renderHabits();
+  await ready();
+  const line = screen.getByRole("status");
+  expect(line).toBeEmptyDOMElement();
+  const held = deferred<HabitPage>();
+  list.mockReturnValueOnce(held.promise);
+  fireEvent.focus(window);
+  await waitFor(() => expect(line).toHaveTextContent("Refreshing habits..."));
+  expect(screen.getByRole("status")).toBe(line);
+  await act(async () => {
+    held.resolve(page());
+    await held.promise;
+  });
+  expect(line).toBeEmptyDOMElement();
+});
+
 it("keeps the creation draft on failure without retrying POST", async () => {
   create.mockRejectedValueOnce(new ApiError(503, "service_unavailable", "Try later."));
   renderHabits();
