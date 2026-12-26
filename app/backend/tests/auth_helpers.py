@@ -20,8 +20,8 @@ TEST_CLIENT_ID = "testclient123"
 TEST_KID = "test-key-1"
 
 # Made once per test run; never written anywhere.
-PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-OTHER_PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+OTHER_PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=3072)
 
 PROFILES: dict[str, dict[str, Any]] = {
     "alice": {"timeZone": "Asia/Kolkata", "createdAt": "2026-11-01T09:00:00Z"},

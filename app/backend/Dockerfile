@@ -8,7 +8,7 @@
 # Images are pinned by digest (SR-80). Dependabot updates the lines below.
 
 # uv, the Python package manager. Only its one binary is copied out of this image.
-FROM ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
 # Official Python image, slim variant: Debian with Python and little else.
 # The built React app (ADR-0007). Empty here on purpose: `make image-build` and
@@ -22,7 +22,7 @@ FROM scratch AS frontend-dist
 # Released by AWS (github.com/aws/aws-lambda-web-adapter) on 2026-09-18.
 FROM public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0@sha256:17cfd08eff1dfea3f6a9a1e9c65fdac80aa4919b6085e746615530f43f57d2f1 AS lambda-adapter
 
-FROM python:3.12.16-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS python-base
+FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-base
 
 # PYTHONDONTWRITEBYTECODE: no .pyc files; the file system is read-only when running.
 # PYTHONUNBUFFERED: log lines appear at once instead of waiting in a buffer.
