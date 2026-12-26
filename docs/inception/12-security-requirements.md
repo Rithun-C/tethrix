@@ -4,6 +4,10 @@
 - Date: 2026-11-15
 - Based on: OWASP ASVS 5.0 (a chosen subset), the threat model (I-09), ADR-0001 to ADR-0005
 
+> Scope change, 2026-12-26: Journal and Pages were removed from the project by the owner.
+> They are kept as ideas on the Maybe page of the tracker. SR-33 and SR-34 no longer apply. SR-42
+> (bodies never logged) and SR-51 (encryption at rest) still hold for all other data.
+
 ## 1. What this is
 
 The threat model lists what can go wrong. This document turns that into rules the code

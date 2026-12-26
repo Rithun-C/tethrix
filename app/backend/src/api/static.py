@@ -8,7 +8,7 @@ backend image at STATIC_DIR. Then:
 - /api/...         never here: the API routes answer, and an unknown API path stays a
                    JSON 404 instead of turning into the React page.
 - anything else    index.html, never cached, so React Router can show the right screen
-                   for /todos or a reload on /journal/2026-11-20.
+                   for /todos or a reload on /habits.
 
 Locally, Vite serves the frontend and STATIC_DIR is unset, so none of this is added.
 """

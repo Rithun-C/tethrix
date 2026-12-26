@@ -55,7 +55,7 @@ First sign-in, in the browser at the app's address:
    a symbol.
 3. Set up the authenticator app: scan the QR code (Google Authenticator, Microsoft
    Authenticator, 1Password and so on), then type the 6-digit code.
-4. The app's dashboard shows "Your time zone: Asia/Kolkata" and your email in the menu.
+4. The app's dashboard shows today's date with "(Asia/Kolkata)" after it, and your email in the menu.
 
 Time zones use the standard names (`Asia/Kolkata`, `Europe/London`, `UTC`).
 

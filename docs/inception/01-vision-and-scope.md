@@ -3,6 +3,10 @@
 - Status: Approved 2026-11-15
 - Date: 2026-11-15
 
+> Scope change, 2026-12-26: Journal and Pages were removed from the project by the owner.
+> They are kept as ideas on the Maybe page of the tracker. The Journal and Pages parts below, and
+> their lines under Dashboard and export, no longer apply.
+
 ## Vision
 
 One private place for my day: what I have to do, the habits I am building, what I am

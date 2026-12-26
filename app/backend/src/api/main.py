@@ -15,7 +15,7 @@ from api.habits import DynamoHabitStore
 from api.limits import BodyLimitMiddleware
 from api.logs import setup_logging
 from api.middleware import RequestLogMiddleware
-from api.routes import auth_config, habits, health, me, todos
+from api.routes import auth_config, dashboard, habits, health, me, todos
 from api.security_headers import SecurityHeadersMiddleware
 from api.todos import DynamoTodoStore
 
@@ -94,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     me.add_routes(app, API_PREFIX)
     todos.add_routes(app, API_PREFIX)
     habits.add_routes(app, API_PREFIX)
+    dashboard.add_routes(app, API_PREFIX)
 
     # The React app, only where its build is in the image (AWS, kind). Must come after
     # every API route: it ends with a catch-all.

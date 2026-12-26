@@ -103,11 +103,11 @@ Status: Planned (mitigation designed, not built yet), Done, Accepted.
 
 | ID | Where | Threat | Risk | Mitigation | Verified by | Bolt | Status |
 |---|---|---|---|---|---|---|---|
-| T-006 | Pages | Stored XSS: saved content runs script in the browser | High | Server checks content matches the editor schema; no raw HTML rendering; strict CSP; safe link handling (US-42) | XSS payload test list | B8 | Planned |
+| T-006 | Pages | Stored XSS: saved content runs script in the browser | High | Server checks content matches the editor schema; no raw HTML rendering; strict CSP; safe link handling (US-42) | XSS payload test list | B8 | Not applicable since 2026-12-26 (no rich text). CSP and the no-raw-HTML rule stay; HTML-looking todo, habit and dashboard text is tested as plain text |
 | T-007 | API input | Oversized or malformed input | Medium | Validation on every field; body size limit; 400 errors. B5: todo models refuse unknown fields (`extra="forbid"`), strict types, trimmed one-line titles, real dates 2000 to 2100, IDs checked as ULIDs before any key is built | `tests/test_todos_validation.py` (64 cases), `tests/test_limits.py` | B5 onward | In progress (todos and habits have strict backend validation and tests; journal/pages follow) |
 | T-008 | Supply chain | Malicious or vulnerable dependency or base image | High | Exact pins and lockfiles; image digests; pip-audit, npm audit, Trivy in CI; check every new package is the real one | CI gates | B1, B6 | Done (B1: pins, digests, Trivy. B2: pip-audit, npm audit, install scripts off, cooldowns. B6: Trivy again on the exact image before push in CI; new actions pinned by SHA; actions allow-list) |
 | T-009 | Terraform state | State changed or deleted | Medium | Private, versioned, encrypted bucket; HTTPS only; locking; `prevent_destroy` | Done in G-06 | G-06 | Done |
-| T-010 | Pages, journal | Two tabs silently overwrite each other | Low | Optimistic concurrency, 409 on conflict (I-03) | Unit test | B8 | Planned |
+| T-010 | Pages, journal | Two tabs silently overwrite each other | Low | Optimistic concurrency, 409 on conflict (I-03) | Unit test | B8 | Not applicable since 2026-12-26 (no pages or journal). Todos and habits use version checks |
 
 ### Repudiation
 
@@ -121,11 +121,11 @@ Status: Planned (mitigation designed, not built yet), Done, Accepted.
 | ID | Where | Threat | Risk | Mitigation | Verified by | Bolt | Status |
 |---|---|---|---|---|---|---|---|
 | T-013 | API, DynamoDB (TB3) | IDOR: user A reads user B's data | High | Every key built from the token's `sub` (`CurrentUser`); one partition per user; 404 for others' items (I-08); `sub` format checked so it cannot change a key | Two-user harness (`alice`, `bob` fixtures); `tests/test_idor.py` fails if a route with an ID has no two-user test | B4 onward | In progress (todos verified; B7 habit edit/check-in/undo, lists and reused cursors have two-user tests; B7 deployment pending) |
-| T-014 | Logs, errors | Journal text appears in logs, traces or error messages | High | Never log request or response bodies; redaction; generic errors (US-33) | Test that greps logs for a marker string | B8 | Planned |
+| T-014 | Logs, errors | Journal text appears in logs, traces or error messages | High | Never log request or response bodies; redaction; generic errors (US-33) | Test that greps logs for a marker string | B8 | Not applicable to journals since 2026-12-26. The rule that bodies are never logged stays for all data |
 | T-015 | Browser | Tokens stolen through an XSS bug | Medium | Access token in memory only; refresh token in the tab's `sessionStorage` without the access or ID token (`SessionUserStore`); nothing in `localStorage`; short lifetimes; idle sign-out after 60 minutes; CSP; XSS defences (T-006) | `sessionUserStore.test.ts`, `settings.test.ts`, idle tests in `App.test.tsx` | B4 | Done for B4 (memory and `sessionStorage` only, idle sign-out); XSS defence continues in B8 |
 | T-016 | Repo | Secret, key or account ID committed to the public repo | High | gitleaks in pre-commit and CI; no secrets in code; Parameter Store for any secret | CI gate | B1 | Done |
 | T-017 | API errors | Stack traces or internals shown to users | Medium | One error handler; 500 responses carry no details | Unit test | B3 | Planned |
-| T-018 | Data at rest | Stored data read from disks or backups | Low | DynamoDB and S3 encrypted by default; journal encryption ADR | Settings in Terraform | B8 | Planned |
+| T-018 | Data at rest | Stored data read from disks or backups | Low | DynamoDB and S3 encrypted by default; journal encryption ADR | Settings in Terraform | B8 | Encrypted by default (DynamoDB). Journal ADR not needed since 2026-12-26 |
 | T-019 | Export | Export contains another user's data, or its file leaks | Medium | Export built only from the caller's partition; short-lived link if S3 is used | Two-user test | B9 | Planned |
 | T-020 | Browser | Clickjacking or content-type tricks | Low | Security headers: CSP `frame-ancestors 'none'`, `X-Content-Type-Options`, HSTS, `Referrer-Policy` | Header check | B3 | Done |
 
@@ -183,13 +183,13 @@ the app down.
 | Done in B6 (T-005, T-025, T-044, T-045, T-046) | | | | 5 |
 | Accepted with reason | | | | 2 |
 
-The High risks that need the most care: IDOR (T-013), stored XSS (T-006), journal text in
-logs (T-014), JWT checks (T-001), supply chain (T-008) and the CI deploy role (T-005, T-025).
+The High risks that need the most care: IDOR (T-013), JWT checks (T-001), supply chain (T-008) and the CI deploy role (T-005, T-025).
 
 ## Review log
 
 | Date | Bolt | What changed |
 |---|---|---|
+| 2026-12-26 | B9, dashboard | Journal and Pages removed from the project, so T-006, T-010, T-014 and T-018 no longer apply as written; the general rules behind them stay. One new read-only route, `GET /dashboard`: protected by default, no parameters, user only from the token (T-013, two-user test), at most 50 todos and 20 habits under the B7 read budget (T-022), storage errors not logged. No new threat, permission or package |
 | 2026-12-11 | B7, pull request 2 | Habit names render as text (HTML-looking payload test); no raw HTML or editor added, so T-006 rich-text work stays B8. Versioned edit snapshots, ignored late responses after session/view changes and profile-zone rollover tested in the UI. Local create/check/undo/schedule/archive/restore and 390px/keyboard history review passed. Production checks and T-047 closure remain pending |
 | 2026-12-11 | B7, pull request 1 | T-047 added for check-in/edit races. T-013, T-022 and T-043 extended for habits, bounded full-history reads and cursors. Five protected routes, safe storage errors and exact table permissions tested locally; `make check` passed (316 backend, 76 frontend tests). No UI or AWS deployment yet. Rich-text XSS and journal handling remain B8 work; local-auth guards still pass |
 | 2026-12-07 | B6, pull request 3 | After the first pipeline deploy and the `oidc-checks` runs: T-005, T-025, T-044, T-045, T-046 Done. T-008 gains the B6 controls. The immutable subject (F-032) also removes the renamed-account case from T-005 |

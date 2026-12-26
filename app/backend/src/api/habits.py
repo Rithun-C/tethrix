@@ -26,6 +26,10 @@ HISTORY_PAGE_SIZE = 1000
 MAX_CHECKS = 10_000
 MAX_QUERIES = 25
 READ_SECONDS = 5.0
+# The dashboard: 3 list queries + 20 histories stay inside MAX_QUERIES.
+DUE_MAX = 20
+DUE_LIST_PAGE = 100
+DUE_LIST_QUERIES = 3
 
 
 class HabitNotFound(Exception):
@@ -193,6 +197,58 @@ class DynamoHabitStore:
             result.append(habit)
         last = page.get("LastEvaluatedKey")
         return result, encode_cursor(last, archived) if last else None
+
+    def due_today(self, user_id: str, today: date) -> tuple[list[dict[str, Any]], bool]:
+        """Active habits scheduled today, newest first, with today's check-in and streak
+        (the dashboard, US-50). The flag says there may be more than are returned.
+
+        History is read only for habits that are due, all under one read budget.
+        """
+        budget = ReadBudget()
+        query: dict[str, Any] = {
+            "KeyConditionExpression": Key("PK").eq(user_pk(user_id))
+            & Key("SK").begins_with("HABIT#"),
+            "FilterExpression": Attr("archived").eq(False),
+            "ScanIndexForward": False,
+            "Limit": DUE_LIST_PAGE,
+            "ConsistentRead": True,
+        }
+        due: list[dict[str, Any]] = []
+        more = False
+        for _ in range(DUE_LIST_QUERIES):
+            budget.query()
+            page = self._table.query(**query)
+            budget.check_time()
+            due += [
+                habit
+                for habit in map(detail, page["Items"])
+                if scheduled(today, habit["schedule"])
+                and date.fromisoformat(habit["createdDate"]) <= today
+            ]
+            last = page.get("LastEvaluatedKey")
+            more = last is not None
+            if last is None or len(due) > DUE_MAX:
+                break
+            query["ExclusiveStartKey"] = last
+
+        result = []
+        for habit in due[:DUE_MAX]:
+            history = derive_history(
+                habit["schedule"],
+                date.fromisoformat(habit["createdDate"]),
+                self._checks(user_id, habit["habitId"], budget),
+                today,
+            )
+            budget.check_time()
+            result.append(
+                {
+                    "habitId": habit["habitId"],
+                    "name": habit["name"],
+                    "checkedToday": history["checkedToday"],
+                    "currentStreak": history["currentStreak"],
+                }
+            )
+        return result, more or len(due) > DUE_MAX
 
     def _checks(self, user_id: str, habit_id: str, budget: ReadBudget) -> set[date]:
         query: dict[str, Any] = {

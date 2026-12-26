@@ -38,7 +38,7 @@ def test_root_serves_the_react_app_uncached(site: TestClient) -> None:
     assert response.headers["cache-control"] == INDEX_CACHE
 
 
-@pytest.mark.parametrize("path", ["/todos", "/journal/2026-11-20", "/pages/abc"])
+@pytest.mark.parametrize("path", ["/todos", "/habits", "/some/deep/address"])
 def test_react_routes_get_index_html(site: TestClient, path: str) -> None:
     response = site.get(path)
 

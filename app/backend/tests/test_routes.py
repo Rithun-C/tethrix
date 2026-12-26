@@ -18,6 +18,7 @@ from starlette.routing import Route
 from api.auth import OPEN_API_ROUTES
 
 PROTECTED_ROUTES = {
+    ("GET", "/api/v1/dashboard"),
     ("GET", "/api/v1/habits"),
     ("POST", "/api/v1/habits"),
     ("PATCH", "/api/v1/habits/{habit_id}"),

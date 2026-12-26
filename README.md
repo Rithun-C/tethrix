@@ -1,9 +1,10 @@
 # productivity-app (working title)
 
-A personal productivity app (todos, habits, journal, pages, dashboard) built to learn AWS,
+A personal productivity app (todos, habits and a dashboard) built to learn AWS,
 cloud security, Terraform and containers. It runs entirely inside the AWS Free plan.
 
-Nothing is deployed yet. The app runs locally with `make up` (http://localhost:5173):
+The app is deployed at https://tethrix.satrix.in (accounts are created by the admin only).
+It also runs locally with `make up` (http://localhost:5173):
 see `docs/runbooks/local-dev.md`.
 
 ## Where things are

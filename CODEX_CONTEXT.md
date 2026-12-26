@@ -65,7 +65,9 @@ queries use GSI1; pagination reconstructs the partition from the authenticated u
 Preserve this boundary and test cross-user access, including cursors, when changing data
 access. The approved design for later features is in
 `docs/inception/08-dynamodb-table-design.md`; it is not proof those features exist.
-Watch for stored XSS, sensitive journal data, and deployed local-auth bypasses.
+Watch for stored XSS, personal data in logs, and deployed local-auth bypasses. Journal
+and Pages were removed from the project on 2026-12-26 (tracker sheet Maybe); ignore them
+in the Inception documents.
 
 ## Cost and operational limits
 

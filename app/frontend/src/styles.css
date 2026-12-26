@@ -874,7 +874,12 @@ h1 {
   cursor: pointer;
 }
 
-.todo-title:hover:not(:disabled) {
+/* The same title where it does nothing when clicked. */
+.todo-title-text {
+  cursor: default;
+}
+
+.todo-title:not(.todo-title-text):hover:not(:disabled) {
   color: var(--accent-soft-text);
 }
 
@@ -945,14 +950,51 @@ h1 {
   font-size: 14px;
 }
 
-/* ---- Dashboard (until B9) ---- */
+/* ---- Dashboard: today's todos and habits, side by side where there is room ---- */
 
-.api-status-ok {
-  color: var(--ok);
+.dashboard h1 {
+  margin-bottom: var(--space-2);
 }
 
-.api-status-unreachable {
-  color: var(--error);
+.dashboard-date {
+  margin: 0 0 var(--space-6);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.dashboard .alert {
+  margin-bottom: var(--space-6);
+}
+
+.dashboard-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.dashboard-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.dashboard-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.dashboard-heading a {
+  font-size: 14px;
+  color: var(--accent-soft-text);
+}
+
+.dashboard-streak {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 /* Habits: the same Satrix UI surfaces, spacing and focus controls as Todos. */
