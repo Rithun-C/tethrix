@@ -4,6 +4,10 @@
 - Date: 2026-11-15
 - Based on: `01-vision-and-scope.md` (MVP features only)
 
+> Scope change, 2026-12-26: Journal and Pages were removed from the project by the owner.
+> They are kept as ideas on the Maybe page of the tracker. US-30 to US-33, US-40 to US-42 and the
+> journal and pages lines of US-50 and US-60 no longer apply.
+
 ## How to read this
 
 Each story says who wants what, and why:

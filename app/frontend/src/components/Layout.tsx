@@ -9,8 +9,6 @@ const LINKS = [
   { to: "/", label: "Dashboard" },
   { to: "/todos", label: "Todos" },
   { to: "/habits", label: "Habits" },
-  { to: "/journal", label: "Journal" },
-  { to: "/pages", label: "Pages" },
 ] as const;
 
 /**

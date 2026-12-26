@@ -70,7 +70,7 @@ Known quirks to design for:
 | 9-10 | 01-13 to 01-26 | B5 Todos | First real feature deployed |
 | 11 | 01-27 to 02-02 | B6 CI/CD | OIDC pipeline with gated apply |
 | 12 | 02-03 to 02-09 | B7 Habits | Habit tracker deployed |
-| 13-15 | 02-10 to 03-02 | B8 Journal + Pages | Journal and rich-text pages, XSS defences |
+| 13-15 | 02-10 to 03-02 | Buffer | Was B8 Journal + Pages, removed on 2026-12-26 |
 | 16 | 03-03 to 03-09 | B9 Dashboard + export | Dashboard, data export, data deletion |
 | 17-18 | 03-10 to 03-23 | B10 Attachments + reminders | S3 uploads, scheduled reminders |
 | 19 | 03-24 to 03-30 | B11 Hardening labs | WAF, detection services, VPC, RDS, ECS labs |

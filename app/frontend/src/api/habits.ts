@@ -46,7 +46,10 @@ export function updateHabit(
     body: { ...changes, version: habit.version },
   });
 }
-export function checkHabit(habit: Habit, today: string): Promise<void> {
+export function checkHabit(
+  habit: Pick<Habit, "habitId" | "checkedToday">,
+  today: string,
+): Promise<void> {
   return apiFetch(
     `/habits/${encodeURIComponent(habit.habitId)}/checkins/${encodeURIComponent(today)}`,
     {

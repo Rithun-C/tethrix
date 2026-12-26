@@ -7,6 +7,10 @@
 This describes what the app stores and how the frontend talks to the backend. It does
 not decide how the data sits in the database; that is I-04 (ADR-0001) and I-08.
 
+> Scope change, 2026-12-26: Journal and Pages were removed from the project by the owner.
+> They are kept as ideas on the Maybe page of the tracker. The JournalEntry and Page models and the
+> `/journal` and `/pages` endpoints below will not be built.
+
 ## 1. Domain model
 
 The domain model is the list of things the app knows about, their fields and how they

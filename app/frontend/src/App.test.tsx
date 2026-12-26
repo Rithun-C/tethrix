@@ -10,10 +10,14 @@ import { FakeAuth } from "./auth/fakeAuth";
 function backend(overrides: Record<string, Response> = {}) {
   const fetchMock = vi.fn((url: string) => {
     if (url in overrides) return Promise.resolve(overrides[url]);
-    if (url === "/api/v1/health") return Promise.resolve(Response.json({ status: "ok" }));
-    if (url === "/api/v1/me") {
+    if (url === "/api/v1/dashboard") {
       return Promise.resolve(
-        Response.json({ userId: "alice", timeZone: "Asia/Kolkata", createdAt: null }),
+        Response.json({
+          today: "2026-11-22",
+          timeZone: "Asia/Kolkata",
+          todos: { items: [], hasMore: false },
+          habits: { items: [], hasMore: false },
+        }),
       );
     }
     return Promise.reject(new Error(`unexpected request ${url}`));
@@ -34,32 +38,37 @@ function renderAt(path: string, auth = new FakeAuth(), idleLimitMs?: number) {
 }
 
 describe("App, signed in", () => {
-  it("shows that the API is up and who is signed in", async () => {
+  it("shows the dashboard and who is signed in", async () => {
     backend();
     renderAt("/");
 
-    expect(await screen.findByText("API: ok")).toBeInTheDocument();
+    expect(await screen.findByText("Sunday, 22 November 2026")).toBeInTheDocument();
     expect(screen.getByText("alice@example.com")).toBeInTheDocument();
-    expect(await screen.findByText("Your time zone: Asia/Kolkata")).toBeInTheDocument();
   });
 
   it("sends the access token with API calls", async () => {
     const fetchMock = backend();
     renderAt("/");
-    await screen.findByText("Your time zone: Asia/Kolkata");
+    await screen.findByText("Sunday, 22 November 2026");
 
-    const meCall = fetchMock.mock.calls.find(([url]) => url === "/api/v1/me") as unknown as [
+    const call = fetchMock.mock.calls.find(([url]) => url === "/api/v1/dashboard") as unknown as [
       string,
       RequestInit,
     ];
-    expect(meCall[1].headers).toEqual({ Authorization: "Bearer test-access-token" });
+    expect(call[1].headers).toEqual({ Authorization: "Bearer test-access-token" });
   });
 
-  it("shows that the API is unreachable when it answers with an error", async () => {
-    backend({ "/api/v1/health": new Response("bad gateway", { status: 502 }) });
-    renderAt("/");
+  it("no longer has Journal and Pages", async () => {
+    backend();
+    renderAt("/journal");
 
-    expect(await screen.findByText("API: unreachable")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    const menu = screen.getByRole("navigation", { name: "Main" });
+    expect(
+      within(menu)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Dashboard", "Todos", "Habits"]);
   });
 
   it("shows the Tethrix logo in the menu, named for screen readers", async () => {
@@ -75,10 +84,10 @@ describe("App, signed in", () => {
     const user = userEvent.setup();
     renderAt("/");
 
-    await user.click(await screen.findByRole("link", { name: "Journal" }));
+    await user.click(await screen.findByRole("link", { name: "Habits" }));
 
-    expect(screen.getByRole("heading", { name: "Journal" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Journal" })).toHaveClass("active");
+    expect(screen.getByRole("heading", { name: "Habits" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Habits" })).toHaveClass("active");
   });
 
   it("shows the not-found page for an unknown address", async () => {
@@ -101,7 +110,7 @@ describe("App, signed in", () => {
 
   it("goes back to sign-in when the API answers 401", async () => {
     backend({
-      "/api/v1/me": Response.json(
+      "/api/v1/dashboard": Response.json(
         { error: { code: "unauthorized", message: "x" } },
         { status: 401 },
       ),
@@ -131,12 +140,12 @@ describe("App, signed in", () => {
 describe("App, signed out", () => {
   it("sends the user to sign-in, remembering the page", async () => {
     backend();
-    const auth = renderAt("/journal?day=2026-11-20", new FakeAuth(null));
+    const auth = renderAt("/todos?view=all", new FakeAuth(null));
 
     await vi.waitFor(() => {
-      expect(auth.signIn).toHaveBeenCalledWith("/journal?day=2026-11-20");
+      expect(auth.signIn).toHaveBeenCalledWith("/todos?view=all");
     });
-    expect(screen.queryByRole("heading", { name: "Journal" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Todos" })).not.toBeInTheDocument();
   });
 
   it("shows a message when sign-in cannot start", async () => {

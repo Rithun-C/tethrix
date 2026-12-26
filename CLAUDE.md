@@ -11,13 +11,14 @@ The goal is learning, not presentation.
 
 ## The application
 
-A personal Notion-style productivity app: todos, habit tracker, journal, rich-text pages
-and a dashboard.
+A personal productivity app: todos, a habit tracker and a dashboard.
 
 - Frontend: React (Vite + TypeScript)
 - Backend: FastAPI (Python), packages managed with uv
-- MVP order: Todos -> Habits -> Journal -> Pages -> Dashboard + data export
+- MVP order: Todos -> Habits -> Dashboard + data export
 - In scope if time allows: attachments, reminders
+- Maybe later, not planned: journal, rich-text pages (removed 2026-12-26, kept on the
+  tracker's Maybe page)
 - Out of scope: search, sharing
 
 ## Hard constraints (never break these)
@@ -101,8 +102,8 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 - Verify every suggested dependency exists and is the real package. Pin versions.
 - App-specific risks to check in every bolt:
   - IDOR: user A reading user B's data
-  - Stored XSS through the rich-text editor
-  - Journal entries are sensitive personal data
+  - Stored XSS through anything a user types
+  - Todos and habits are personal data: never in logs
   - A local-dev auth bypass must never work in a deployed build
 
 ## Definition of Done (every bolt)
@@ -158,6 +159,8 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-12-06 | A High or Critical advisory whose fix is younger than 14 days, and cannot be reached, is accepted with an end date instead of breaking the cooldown: npm in `app/frontend/npm-audit-ignore.json` (new gate `scripts/npm-audit-gate.mjs`), Trivy in `.trivyignore.yaml` (F-026, F-027). Dependabot cooldown raised to 14 days |
 | 2026-12-06 | B6 (CI/CD) design approved with all recommendations: roles in a new stack `infra/cicd/` (owner applies only); plan on owner's pull requests, summary only; deploy starts after checks on `main` and waits for the owner's approval (environment `production`); deploy job re-plans and stops if the fingerprint differs; permissions boundary on app roles; no automatic rollback; three pull requests (`docs/bolts/B6-cicd.md`, ADR-0008) |
 | 2026-12-07 | B6 closed: merges to `main` deploy through GitHub Actions with OIDC (no AWS keys), the owner's approval and smoke; GitHub's immutable subjects in the trust policies (F-032). Fast-way rollback drill, theory answers, journal entries (B1 to B6) and Cost Log balances carried over as owner tasks |
+| 2026-12-26 | Journal and Pages removed from the project. Their seven tasks are on the tracker's Maybe page; the KMS lab (B8-03) and KMS theory (B8-09) moved to B11 because they need neither. There is no bolt B8 now: B9 follows B7 |
+| 2026-12-26 | The owner asked to finish the dashboard. B9-01 and B9-02 built from the approved US-50 and I-03, without journal and pages (`docs/bolts/B9-dashboard.md`) |
 
 B7 design approved 2026-12-11 with all recommendations (`docs/bolts/B7-habits.md`,
 ADR-0009): current-schedule streak recalculation, archive without pausing, scheduled
@@ -167,8 +170,6 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
 
 | Topic | Where it gets decided |
 |---|---|
-| Editor library: TipTap vs BlockNote | ADR in bolt B8 |
-| Journal encryption: SSE vs KMS key vs client-side | ADR in bolt B8 |
 | CloudFront back in front (only if enabled without the Paid plan) | New ADR, any time |
 
 ## Current status
@@ -434,3 +435,9 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
   local browser review passed at desktop/390px and with keyboard history access.
   Full `make check` passed (316 backend, 96 frontend tests); existing scanner exceptions
   unchanged. B7-01 to B7-03 In progress; production checks and bolt closing remain pending.
+- 2026-12-26: Journal and Pages removed from the project (owner). Dashboard (B9-01,
+  B9-02) written on branch `claude/b9-dashboard`: `GET /api/v1/dashboard`, the Dashboard
+  page, Journal and Pages out of the menu, tracker sheet Maybe. No Terraform change. 328
+  backend and 110 frontend tests. Next: owner merges and approves the deploy. Still open:
+  B7 closing (pull request 56), then B9-03 (data export) and B9-04 (account deletion),
+  which need a design first.

@@ -100,7 +100,7 @@ case "$(header content-security-policy "$tmp/page")" in
   *) bad "CSP connect-src does not name Cognito" ;;
 esac
 
-for path in /api/v1/me /api/v1/todos /api/v1/todos/01JD0000000000000000000000 /api/v1/habits /api/v1/nope; do
+for path in /api/v1/me /api/v1/dashboard /api/v1/todos /api/v1/todos/01JD0000000000000000000000 /api/v1/habits /api/v1/nope; do
   expect_status "$path without a token is refused" 401 "$(status "$base$path")"
 done
 expect_status "a made-up token is refused" 401 "$(status -H 'Authorization: Bearer abc.def.ghi' "$base/api/v1/me")"

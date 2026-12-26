@@ -4,6 +4,10 @@
 - Date: 2026-11-15
 - Based on: I-01 to I-12
 
+> Scope change, 2026-12-26: Journal and Pages were removed from the project by the owner.
+> They are kept as ideas on the Maybe page of the tracker. Bolt B8 is gone and B9 follows B7. B8-03 (KMS
+> lab) and B8-09 (KMS theory) moved to B11.
+
 ## 1. Why refine the plan
 
 The task list was written before Inception. Inception made decisions that change some

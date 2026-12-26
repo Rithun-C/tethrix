@@ -135,7 +135,7 @@ Then by hand:
 1. Since B4: create your account first (`docs/runbooks/user-accounts.md`,
    `make user-create`). Open the `app_url` address. Expected: Cognito's sign-in page;
    after sign-in (and, the first time, a new password and the authenticator app), the
-   dashboard with "API: ok" and your time zone. The first visit after a while takes a
+   dashboard with today's date and your time zone. The first visit after a while takes a
    few seconds (cold start).
 2. Developer tools, Console tab: no CSP errors.
 3. Logs:

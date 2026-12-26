@@ -4,6 +4,10 @@
 - Date: 2026-11-15
 - Based on: `03-domain-model-and-api.md`. Goes with ADR-0001.
 
+> Scope change, 2026-12-26: Journal and Pages were removed from the project by the owner.
+> They are kept as ideas on the Maybe page of the tracker. AP10 to AP13 and the journal and page
+> items below will not be built. The rest of the design is unchanged.
+
 ## 1. DynamoDB in five ideas
 
 1. A table holds items. An item is like a row, but items in one table can have different
