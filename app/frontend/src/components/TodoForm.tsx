@@ -1,4 +1,4 @@
-import { useRef, useState, type SyntheticEvent } from "react";
+import { useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 
 import type { Priority } from "../api/todos";
 import { addDays } from "../dates";
@@ -28,19 +28,45 @@ const PRIORITY = [
   { value: "none", label: "None", name: "No priority" },
 ] as const;
 
+/** Which choice a date belongs to when an existing todo is opened. */
+function dueChoice(dueDate: string | null, today: string): Due {
+  if (dueDate === null) return "none";
+  if (dueDate === today) return "today";
+  return dueDate === addDays(today, 1) ? "tomorrow" : "pick";
+}
+
+const NEW_TODO: Omit<TodoFields, "dueDate"> = { title: "", priority: "medium" };
+
 interface TodoFormProps {
   today: string;
+  titleLabel: string;
+  /** The todo being edited. Without it the form starts as a new todo for today. */
+  initial?: TodoFields;
+  /** More fields, under the title. */
+  children?: ReactNode;
+  /** More buttons, beside the submit button. */
+  actions?: ReactNode;
   submitLabel: string;
   busy: boolean;
   onSubmit: (fields: TodoFields) => void;
 }
 
-/** The fields of a todo, in the add panel. */
-export function TodoForm({ today, submitLabel, busy, onSubmit }: TodoFormProps) {
-  const [title, setTitle] = useState("");
-  const [due, setDue] = useState<Due>("today");
-  const [picked, setPicked] = useState("");
-  const [priority, setPriority] = useState<Priority | "none">("medium");
+/** The fields of a todo, in the add and edit panels. */
+export function TodoForm({
+  today,
+  titleLabel,
+  initial,
+  children,
+  actions,
+  submitLabel,
+  busy,
+  onSubmit,
+}: TodoFormProps) {
+  const start = initial ?? { ...NEW_TODO, dueDate: today };
+  const [title, setTitle] = useState(start.title);
+  const [due, setDue] = useState<Due>(() => dueChoice(start.dueDate, today));
+  const [picked, setPicked] = useState(due === "pick" ? (start.dueDate ?? "") : "");
+  const [priority, setPriority] = useState<Priority | "none">(start.priority ?? "none");
   const [error, setError] = useState<{ field: "title" | "date"; text: string } | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
@@ -70,7 +96,7 @@ export function TodoForm({ today, submitLabel, busy, onSubmit }: TodoFormProps) 
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <Field label="What needs doing?">
+      <Field label={titleLabel}>
         {(id) => (
           <input
             id={id}
@@ -87,6 +113,7 @@ export function TodoForm({ today, submitLabel, busy, onSubmit }: TodoFormProps) 
           />
         )}
       </Field>
+      {children}
       <Choices legend="Due" options={DUE} selected={[due]} onPick={setDue} />
       {due === "pick" && (
         <Field label="Date">
@@ -114,9 +141,12 @@ export function TodoForm({ today, submitLabel, busy, onSubmit }: TodoFormProps) 
           {error.text}
         </p>
       )}
-      <Button type="submit" variant="primary" disabled={busy}>
-        {submitLabel}
-      </Button>
+      <div className="form-actions">
+        {actions}
+        <Button type="submit" variant="primary" disabled={busy}>
+          {submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }
