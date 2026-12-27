@@ -62,12 +62,17 @@ in words.
 
 ## Type
 
-Sansation, for all text and the wordmark (owner's choice, 2026-11-22; it replaced Sora
-from the canvas). Weights 400 (Regular) and 700 (Bold), Latin only. Licence: SIL Open
-Font Licence.
+Alegreya, for all text (owner's choice, 2026-12-27; it replaced Sansation). Weights 400
+(Regular) and 700 (Bold), Latin only. It has serifs, the small feet on the letters. Its
+letters are small for their size, so every text size is about 2 to 3 px larger than it was
+with Sansation. Numbers use its full-height version (`lining-nums`).
 
-It is a Google Font, served from our own `/assets` through the pinned npm package
-`@fontsource/sansation` 5.3.0, not from Google's servers. These are the same font files
+The word "tethrix" in the logo stays in Sansation Bold, because it is part of the logo.
+
+Both fonts have the SIL Open Font Licence.
+
+They are Google Fonts, served from our own `/assets` through the pinned npm packages
+`@fontsource/alegreya` 5.3.1 and `@fontsource/sansation` 5.3.0, not from Google's servers. These are the same font files
 Google serves. Linking Google Fonts directly would mean two things: the Content Security
 Policy would have to allow `fonts.googleapis.com` and `fonts.gstatic.com`, and every
 visitor's browser would tell Google each time the app opens. Self-hosting avoids both.
