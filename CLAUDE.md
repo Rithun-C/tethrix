@@ -162,6 +162,7 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-12-26 | Journal and Pages removed from the project. Their seven tasks are on the tracker's Maybe page; the KMS lab (B8-03) and KMS theory (B8-09) moved to B11 because they need neither. There is no bolt B8 now: B9 follows B7 |
 | 2026-12-26 | The owner asked to finish the dashboard. B9-01 and B9-02 built from the approved US-50 and I-03, without journal and pages (`docs/bolts/B9-dashboard.md`) |
 | 2026-12-26 | Blocks redesign approved with all four decisions (`docs/bolts/redesign-blocks.md`): a tap on a Today tile finishes it; Dashboard is renamed Today (the API path stays `/dashboard`); Todos has two views, Open and Done; three pull requests and one deploy. Replaces the Satrix UI look; font and logo stay |
+| 2026-12-27 | New logo "Tile T": a T from three tiles, chosen by the owner from three options (`docs/brand.md`). Replaces the moon logo; the font stays. The app also gets a home screen icon |
 
 B7 design approved 2026-12-11 with all recommendations (`docs/bolts/B7-habits.md`,
 ADR-0009): current-schedule streak recalculation, archive without pausing, scheduled
@@ -448,3 +449,6 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
   `main`. Frontend only: no API, Terraform, cost or package change. 142 frontend tests;
   `make check` passes. Tracker task B9-06. Next: owner merges the last one, approves the
   deploy, and checks the app on a real phone.
+- 2026-12-27: #80 merged (Todos, Habits and sign-in screens). New logo Tile T written on
+  `claude/tile-t-logo`: menu, account panel, sign-in screens, browser tab and a new phone
+  home screen icon. Frontend and docs only. Next: owner merges and approves the deploy.

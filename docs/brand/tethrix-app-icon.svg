@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <!-- Tethrix home screen icon (docs/brand.md). A full square: the phone rounds the corners. -->
+  <rect width="180" height="180" fill="#17131F"/>
+  <g transform="translate(30 30)">
+  <rect x="8" y="8" width="66" height="44" rx="11" fill="#FF6B4A"/>
+  <rect x="80" y="8" width="32" height="44" rx="11" fill="#FFC93C"/>
+  <rect x="38" y="58" width="44" height="54" rx="11" fill="#7C3AED"/>
+  </g>
+</svg>

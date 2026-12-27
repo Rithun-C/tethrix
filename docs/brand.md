@@ -1,26 +1,30 @@
 # Brand: Tethrix
 
-- Decided: 2026-11-21 by the owner
-- Source: the owner's logo canvas "Satrix & Tethrix Logos" (a private design artifact).
-  Tethrix is a Satrix project, named after Tethys, a moon of Saturn.
-- In the code: `app/frontend/src/brand/` (logo component, favicon) and the design tokens
+- Decided: name 2026-11-21, Blocks look 2026-12-26, this logo 2026-12-27, all by the owner
+- Source: the owner's design canvas, page "Logo":
+  https://claude.ai/artifact/FkSXo2UqdidJh8YSfzyiPx
+- The name comes from Tethys, a moon of Saturn. Tethrix is a Satrix project.
+- In the code: `app/frontend/src/brand/` (logo component and icons) and the design tokens
   at the top of `app/frontend/src/styles.css`
 
 ## Logo
 
-The mark is the moon Tethys with its large crater and canyon, on an orbit arc. The
-wordmark is "teth" in ink and "rix" in violet, set in Sansation Bold (the canvas used
-Sora SemiBold; the owner changed the font on 2026-11-22).
+The mark is "Tile T": a T built from three tiles, in tomato, yellow and violet. Why: it
+says the first letter of the name and looks like the Today page. The word "tethrix" is
+Sansation Bold in one colour, because the mark already carries the colour.
 
 | File | Use |
 |---|---|
-| [brand/tethrix-mark.svg](brand/tethrix-mark.svg) | The mark on light backgrounds |
-| [brand/tethrix-mark-dark.svg](brand/tethrix-mark-dark.svg) | The mark on dark backgrounds: orbit line off-white, canyon cut out in the background colour |
-| [brand/tethrix-favicon.svg](brand/tethrix-favicon.svg) | Browser tab icon, simplified for 16 and 32 px, on an ink square |
+| [brand/tethrix-mark.svg](brand/tethrix-mark.svg) | The mark, on light and dark backgrounds |
+| [brand/tethrix-favicon.svg](brand/tethrix-favicon.svg) | Browser tab icon. Two tiles instead of three, so it stays a clear T at 16 px |
+| [brand/tethrix-app-icon.svg](brand/tethrix-app-icon.svg) | Home screen icon on a phone, on ink. The app serves it as a 180 px PNG, because iPhones do not accept SVG here |
 
-In the app, the logo is drawn by `TethrixLogo` and `TethrixMark` as inline SVG. Its
-colours come from the tokens, so it reverses in dark mode by itself. Screen readers hear
-"Tethrix" once; the drawing itself is hidden from them.
+In the app, the logo is drawn by `TethrixLogo`, `TethrixMark` and `TethrixWord` as inline
+SVG with the colour tokens. Screen readers hear "Tethrix" once; the drawing itself is
+hidden from them.
+
+It replaced the first logo (the moon Tethys on an orbit arc, 2026-11-21 to 2026-12-27),
+which had thin lines and did not match the blocks. The old files are in the git history.
 
 ## Colours
 
@@ -31,11 +35,11 @@ The same in light and dark:
 
 | Token | Value | Use | Text on it | Contrast |
 |---|---|---|---|---|
-| `--tomato` | `#FF6B4A` | High priority, and the main action | Ink | 6.5:1 |
-| `--yellow` | `#FFC93C` | Medium priority | Ink | 11.9:1 |
+| `--tomato` | `#FF6B4A` | High priority, the main action, and the logo | Ink | 6.5:1 |
+| `--yellow` | `#FFC93C` | Medium priority, and the logo | Ink | 11.9:1 |
 | `--yellow-pale` | `#FFE3A3` | Low priority | Ink | 14.6:1 |
 | `--yellow-faint` | `#FFF3D6` | No priority | Ink | 16.6:1 |
-| `--violet` | `#7C3AED` | Habits, and "rix" in the logo on light | White | 5.7:1 |
+| `--violet` | `#7C3AED` | Habits, and the logo | White | 5.7:1 |
 | `--lilac` | `#CDB5FF` | Habits | Ink | 10.1:1 |
 | `--block-ink` | `#17131F` | Text on the blocks | | |
 
@@ -51,8 +55,6 @@ Different in light and dark:
 | `--panel` | `#FFFFFF` | `#241F2E` | Add, edit and account panels |
 | `--ring` | `#7C3AED` | `#CDB5FF` | Focus ring |
 | `--danger-text` | `#B91C1C` | `#FF9A84` | Delete, error words |
-
-`--violet-deep` (`#592AAB`) and `--lavender` (`#AA7FF3`) are only used in the logo.
 
 Contrast is the difference in brightness between text and what is behind it. WCAG 2.2 asks
 for at least 4.5:1. Colour is never the only sign: priority and lateness are also written
