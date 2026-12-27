@@ -99,7 +99,7 @@ they first come up. AWS service names are explained in the bolt where they are f
 | `alg: none` attack | A forged token that claims to need no signature. Refused because only RS256 is accepted. |
 | Access token | The short-lived token (60 minutes here) the app sends to the API to prove who is calling. |
 | ID token | A token that tells the app who signed in (for example the email). Never used to call the API. |
-| Refresh token | A longer-lived token (12 hours here) that gets new access and ID tokens without signing in again; sign-out revokes it. |
+| Refresh token | A longer-lived token (90 days here) that gets new access and ID tokens without signing in again; sign-out revokes it. |
 | User pool | Cognito's user directory: accounts, passwords, MFA, and the tokens it issues. |
 | Identity pool | A separate Cognito product that swaps a sign-in token for temporary AWS credentials. Not used here. |
 | BFF (backend for frontend) | A pattern where the backend does the sign-in and keeps the tokens, and the browser gets only an `HttpOnly` session cookie. |
@@ -108,8 +108,8 @@ they first come up. AWS service names are explained in the bolt where they are f
 | Temporary password | The one-time password Cognito emails to a new account; it must be changed at first sign-in. |
 | `{proxy+}` route | An API Gateway route that matches a path and everything under it, such as `/api/` plus any rest. |
 | Protected by default | Every API route needs a sign-in unless it is on a short, reviewed list of open routes. |
-| Silent renew | Getting a new access token in the background with the refresh token, before the old one expires. |
-| Idle sign-out | Signing the user out after a time without clicks or key presses (60 minutes here). |
+| Silent renew | Getting a new access token with the refresh token, without the user noticing. Here it happens when a request needs one. |
+| Idle sign-out | Signing the user out after a time without clicks or key presses. Removed from this app on 2026-12-27 (ADR-0003). |
 | Two-user harness | Tests that sign in as two users (alice, bob) and prove one cannot reach the other's data. |
 | OIDC server (local) | A program that issues sign-in tokens. Locally `mock-oauth2-server` stands in for Cognito. |
 | JWT | JSON Web Token. A signed piece of JSON saying who you are and until when. |

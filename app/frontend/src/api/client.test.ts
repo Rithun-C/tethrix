@@ -141,6 +141,18 @@ describe("apiFetch with a signed-in user (B4)", () => {
     expect(JSON.stringify(init[1].headers)).not.toContain("X-Auth-Token");
   });
 
+  it("sends nothing when the token could not be renewed", async () => {
+    const onUnauthorized = vi.fn();
+    setAuthHooks({ accessToken: () => Promise.reject(new Error("offline")), onUnauthorized });
+    const fetchMock = mockFetch(jsonResponse(200, {}));
+
+    const error = await failure(apiFetch("/me"));
+
+    expect(error.code).toBe("network_error");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
   it("tells the sign-in code about a 401", async () => {
     const onUnauthorized = vi.fn();
     setAuthHooks({ accessToken: () => "expired", onUnauthorized });

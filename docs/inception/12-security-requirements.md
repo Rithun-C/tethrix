@@ -38,7 +38,7 @@ the bolt where it is built. A requirement is "met" only when its check passes.
 | SR-02 | JWT checks: signature from Cognito JWKS, algorithm RS256 only, issuer, expiry, `token_use = access`, `client_id` | T-001 | Tests with forged, expired, wrong-issuer, `alg: none` and ID tokens | B4 |
 | SR-03 | Each request checks the user profile still exists; a deleted account gets 401 | T-027 | Unit test | B4 |
 | SR-04 | Cognito: MFA required (TOTP only, no SMS), passwords 14+ characters, no self sign-up, Lite tier | T-003 | Terraform settings reviewed; checkov | B4 |
-| SR-05 | Access token lifetime 60 minutes; refresh token 12 hours; sign-out revokes the refresh token | T-015, T-027 | Terraform settings; manual test | B4 |
+| SR-05 | Access token lifetime 60 minutes; refresh token 90 days (was 12 hours, ADR-0003 update 2026-12-27); only a refusal by Cognito or a sign-out ends the session; sign-out revokes the refresh token | T-015, T-027 | Terraform settings; manual test | B4 |
 | SR-06 | The local token mode refuses to start when running in Lambda, and Terraform never sets it | T-004 | Unit test sets the Lambda environment variable and expects start-up to fail | B4 |
 
 ### Authorization (ASVS: Authorization)
@@ -77,7 +77,7 @@ the bolt where it is built. A requirement is "met" only when its check passes.
 | SR-50 | HTTPS only: CloudFront redirects HTTP to HTTPS, TLS 1.2 minimum; S3 buckets deny non-TLS requests | T-018 | Terraform; checkov | B3 |
 | SR-51 | Data encrypted at rest: DynamoDB default encryption, S3 SSE-S3. Journal encryption level decided by ADR in B8 | T-018 | Terraform; ADR | B3, B8 |
 | SR-52 | Secrets, if any, live in Parameter Store SecureString, never in code, images or environment files in the repo | T-016 | gitleaks | B1 onward |
-| SR-53 | The browser keeps the access token in memory and the refresh token in `sessionStorage`. Nothing sensitive in `localStorage` | T-015 | Code review | B4 |
+| SR-53 | The browser keeps the access and ID token in memory only. `localStorage` holds the refresh token and the profile, so the session survives closing the app (ADR-0003 update 2026-12-27), and nothing else that is sensitive | T-015 | Code review | B4 |
 
 ### Browser security (ASVS: Web frontend security)
 

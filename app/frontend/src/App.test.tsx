@@ -27,9 +27,9 @@ function backend(overrides: Record<string, Response> = {}) {
   return fetchMock;
 }
 
-function renderAt(path: string, auth = new FakeAuth(), idleLimitMs?: number) {
+function renderAt(path: string, auth = new FakeAuth()) {
   render(
-    <AuthProvider service={auth} idleLimitMs={idleLimitMs}>
+    <AuthProvider service={auth}>
       <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>
@@ -173,15 +173,17 @@ describe("App, signed out", () => {
     expect(screen.queryByRole("heading", { name: "Todos" })).not.toBeInTheDocument();
   });
 
-  it("shows a message when sign-in cannot start", async () => {
+  it("keeps the session when the server cannot be reached, and tries again", async () => {
     backend();
-    const auth = new FakeAuth(null);
+    const auth = new FakeAuth();
     auth.init.mockRejectedValueOnce(new Error("down"));
     renderAt("/", auth);
 
-    expect(
-      await screen.findByRole("heading", { name: "Sign-in is not available" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No connection" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("heading", { name: "Sun 22 November" })).toBeInTheDocument();
+    expect(auth.signIn).not.toHaveBeenCalled();
   });
 });
 
@@ -211,42 +213,5 @@ describe("Callback page", () => {
       await screen.findByRole("heading", { name: "Sign-in did not finish" }),
     ).toBeInTheDocument();
     window.history.replaceState(null, "", "/");
-  });
-});
-
-describe("Idle sign-out (SR-05)", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("signs out after the idle limit without activity", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    backend();
-    const auth = renderAt("/habits", new FakeAuth(), 5 * 60 * 1000);
-    await screen.findByRole("navigation", { name: "Main" });
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
-    });
-
-    expect(auth.signOut).toHaveBeenCalledOnce();
-    // Unlike the button: after signing in again the app opens where it was.
-    expect(lastPage()).toBe("/habits");
-  });
-
-  it("stays signed in while the user is active", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    backend();
-    const auth = renderAt("/", new FakeAuth(), 5 * 60 * 1000);
-    await screen.findByRole("navigation", { name: "Main" });
-
-    for (let minute = 0; minute < 8; minute++) {
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(60 * 1000);
-        window.dispatchEvent(new Event("keydown"));
-      });
-    }
-
-    expect(auth.signOut).not.toHaveBeenCalled();
   });
 });

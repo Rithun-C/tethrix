@@ -1,5 +1,6 @@
 """The React app served from the backend (ADR-0007, T-037)."""
 
+import gzip
 from pathlib import Path
 
 import pytest
@@ -52,6 +53,32 @@ def test_assets_are_served_with_a_long_cache(site: TestClient) -> None:
     assert response.status_code == 200
     assert response.text == "console.log(1)"
     assert response.headers["cache-control"] == ASSETS_CACHE
+
+
+def test_a_browser_that_accepts_gzip_gets_the_compressed_copy(
+    site: TestClient, static_dir: Path
+) -> None:
+    small = gzip.compress(b"console.log(1)")
+    (static_dir / "assets" / "index-abc123.js.gz").write_bytes(small)
+
+    packed = site.get("/assets/index-abc123.js", headers={"accept-encoding": "gzip, br"})
+    plain = site.get("/assets/index-abc123.js", headers={"accept-encoding": "identity"})
+
+    assert packed.headers["content-encoding"] == "gzip"
+    assert packed.headers["content-length"] == str(len(small))
+    assert "content-encoding" not in plain.headers
+    for response in (packed, plain):
+        assert response.text == "console.log(1)"
+        assert response.headers["content-type"].startswith("text/javascript")
+        assert response.headers["vary"] == "Accept-Encoding"
+        assert response.headers["cache-control"] == ASSETS_CACHE
+
+
+def test_without_a_compressed_copy_the_file_itself_is_sent(site: TestClient) -> None:
+    response = site.get("/assets/index-abc123.js", headers={"accept-encoding": "gzip"})
+
+    assert "content-encoding" not in response.headers
+    assert response.text == "console.log(1)"
 
 
 def test_a_missing_asset_is_404_not_the_react_page(site: TestClient) -> None:

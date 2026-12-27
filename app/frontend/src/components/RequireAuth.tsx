@@ -7,7 +7,7 @@ import { Splash } from "./Splash";
 
 /** Shows the pages inside it only to a signed-in user; anyone else goes to sign-in. */
 export function RequireAuth() {
-  const { status, signIn } = useAuth();
+  const { status, signIn, retry } = useAuth();
   const location = useLocation();
   const here = `${location.pathname}${location.search}`;
 
@@ -18,15 +18,9 @@ export function RequireAuth() {
   if (status === "signedIn") return <Outlet />;
   if (status === "error") {
     return (
-      <Splash title="Sign-in is not available">
-        <p>The sign-in service could not be reached. Try again in a moment.</p>
-        <Button
-          onClick={() => {
-            signIn(here);
-          }}
-        >
-          Try again
-        </Button>
+      <Splash title="No connection">
+        <p>The app could not reach the server. Try again in a moment.</p>
+        <Button onClick={retry}>Try again</Button>
       </Splash>
     );
   }
