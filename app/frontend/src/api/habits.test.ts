@@ -25,7 +25,7 @@ it("encodes cursor and archive view and passes abort signals", async () => {
 });
 it("sends versioned edits and body-free check-in/undo through the shared auth client", async () => {
   setAuthHooks({ accessToken: () => "test-token", onUnauthorized: () => undefined });
-  const habit = { habitId: "a/b", version: 4, checkedToday: false } as Habit;
+  const habit = { habitId: "a/b", version: 4 } as Habit;
   await updateHabit(habit, { archived: true });
   expect(fetch).toHaveBeenLastCalledWith(
     "/api/v1/habits/a%2Fb",
@@ -35,12 +35,12 @@ it("sends versioned edits and body-free check-in/undo through the shared auth cl
       headers: { Authorization: "Bearer test-token", "Content-Type": "application/json" },
     }),
   );
-  await checkHabit(habit, "2026-12-11");
+  await checkHabit("a/b", "2026-12-11", true);
   expect(fetch).toHaveBeenLastCalledWith(
     "/api/v1/habits/a%2Fb/checkins/2026-12-11",
     expect.objectContaining({ method: "PUT", body: undefined }),
   );
-  await checkHabit({ ...habit, checkedToday: true }, "2026-12-11");
+  await checkHabit("a/b", "2026-12-11", false);
   expect(fetch).toHaveBeenLastCalledWith(
     expect.any(String),
     expect.objectContaining({ method: "DELETE", body: undefined }),

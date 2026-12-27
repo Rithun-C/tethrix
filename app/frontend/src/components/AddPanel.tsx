@@ -20,6 +20,8 @@ const KINDS = [
 interface AddPanelProps {
   kind: AddKind;
   timeZone: string | null;
+  /** The day a new todo is for; null: today. */
+  day: string | null;
   onClose: () => void;
   onAdded: (kind: AddKind) => void;
 }
@@ -28,7 +30,7 @@ interface AddPanelProps {
  * The panel behind the + button. It stays open until the server has saved, so after a
  * refusal the text is still there to try again.
  */
-export function AddPanel({ kind: first, timeZone, onClose, onAdded }: AddPanelProps) {
+export function AddPanel({ kind: first, timeZone, day, onClose, onAdded }: AddPanelProps) {
   const toast = useToast();
   const [kind, setKind] = useState<AddKind>(first);
   const [busy, setBusy] = useState(false);
@@ -71,6 +73,7 @@ export function AddPanel({ kind: first, timeZone, onClose, onAdded }: AddPanelPr
       {kind === "todo" ? (
         <TodoForm
           today={today}
+          startDate={day ?? today}
           titleLabel="What needs doing?"
           submitLabel="Add todo"
           busy={busy}

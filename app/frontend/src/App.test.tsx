@@ -87,7 +87,7 @@ describe("App, signed in", () => {
       within(menu)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Today", "Todos", "Habits"]);
+    ).toEqual(["Today", "Todos", "Habits", "Calendar"]);
   });
 
   it("shows the Tethrix logo in the menu, named for screen readers", async () => {

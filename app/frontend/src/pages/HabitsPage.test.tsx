@@ -8,6 +8,7 @@ import {
   listHabits,
   updateHabit,
   type Habit,
+  type HabitDay,
   type HabitPage,
 } from "../api/habits";
 import { AuthProvider } from "../auth/AuthProvider";
@@ -51,7 +52,14 @@ function habit(overrides: Partial<Habit> = {}): Habit {
   };
 }
 function page(items = [habit()], overrides: Partial<HabitPage> = {}): HabitPage {
-  return { items, nextCursor: null, today: TODAY, timeZone: "Asia/Kolkata", ...overrides };
+  return {
+    items,
+    nextCursor: null,
+    today: TODAY,
+    timeZone: "Asia/Kolkata",
+    checkInFrom: "2026-12-05",
+    ...overrides,
+  };
 }
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -78,6 +86,16 @@ function renderHabits(path = "/habits", auth = new FakeAuth()) {
 async function ready() {
   return screen.findByRole("article", { name: "Read" });
 }
+/** One of the seven squares; without a day, today's. */
+function square(name: string, day = "today") {
+  return screen.getByRole("button", { name: `${name}, ${day}` });
+}
+function withDays(
+  states: Partial<Record<string, HabitDay["state"]>>,
+  scheduled = true,
+): HabitDay[] {
+  return habit().history.map((d) => ({ ...d, scheduled, state: states[d.date] ?? d.state }));
+}
 async function editPanel() {
   await userEvent.click(within(await ready()).getByRole("button", { name: "Edit Read" }));
   return within(screen.getByRole("dialog", { name: "Edit habit" }));
@@ -97,17 +115,36 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("shows the schedule, streaks and 30 labelled days", async () => {
+/** The same habit a day later. */
+const tomorrow = () =>
+  habit({
+    history: [
+      ...withDays({ [TODAY]: "missed" }).slice(1),
+      { date: "2026-12-12", state: "pending", scheduled: true },
+    ],
+  });
+
+it("shows the schedule, streaks and the last seven days", async () => {
+  list.mockResolvedValue(page([habit({ history: withDays({ "2026-12-09": "missed" }) })]));
   renderHabits();
   const card = await ready();
   expect(within(card).getByText(/Current streak/).parentElement).toHaveTextContent("2");
   expect(within(card).getByText("Every day, best 8")).toBeVisible();
-  const cells = within(within(card).getByRole("list", { name: "Last 30 days" })).getAllByRole(
+  const days = within(within(card).getByRole("list", { name: "Last 7 days" })).getAllByRole(
     "listitem",
   );
-  expect(cells).toHaveLength(30);
-  expect(cells[29]).toHaveAccessibleName(`${TODAY}: Pending today`);
-  expect(within(card).getByRole("list", { name: "Last 30 days" })).toBeVisible();
+  expect(days.map((d) => d.textContent)).toEqual([
+    "Sat",
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Today",
+  ]);
+  expect(square("Read", "Sat 5")).toHaveAttribute("aria-pressed", "true");
+  expect(square("Read", "Wed 9")).toHaveAttribute("aria-pressed", "false");
+  expect(square("Read")).toHaveAttribute("aria-pressed", "false");
 });
 
 it("renders HTML-looking names as text", async () => {
@@ -119,39 +156,82 @@ it("renders HTML-looking names as text", async () => {
   expect(container.querySelector("img")).toBeNull();
 });
 
-it("waits for check-in then refreshes all server-derived values; other habits remain usable", async () => {
-  const second = habit({ habitId: "other", name: "Walk" });
-  list.mockResolvedValueOnce(page([habit(), second]));
+it("ticks at once, then takes the streak from the server", async () => {
   const held = deferred<undefined>();
   check.mockReturnValueOnce(held.promise);
   renderHabits();
-  const card = await ready();
-  const user = userEvent.setup();
-  await user.click(within(card).getByRole("button", { name: "Check in: Read" }));
-  expect(within(card).getByRole("button", { name: "Check in: Read" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Check in: Walk" })).toBeEnabled();
-  expect(within(card).getByText(/Current streak/).parentElement).toHaveTextContent("2");
-  list.mockResolvedValue(page([habit({ checkedToday: true, currentStreak: 3 }), second]));
+  await ready();
+  await userEvent.click(square("Read"));
+  expect(square("Read")).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText(/Current streak/).parentElement).toHaveTextContent("2");
+  // A second tap waits for the first one.
+  await userEvent.click(square("Read"));
+  expect(check).toHaveBeenCalledExactlyOnceWith(habit().habitId, TODAY, true);
+  list.mockResolvedValue(
+    page([habit({ history: withDays({ [TODAY]: "checked" }), currentStreak: 3 })]),
+  );
   await act(async () => {
     held.resolve(undefined);
     await held.promise;
   });
-  expect(await within(card).findByRole("button", { name: "Undo: Read" })).toBeEnabled();
-  expect(within(card).getByText(/Current streak/).parentElement).toHaveTextContent("3");
-  expect(check).toHaveBeenCalledWith(expect.objectContaining({ name: "Read" }), TODAY);
+  await waitFor(() =>
+    expect(screen.getByText(/Current streak/).parentElement).toHaveTextContent("3"),
+  );
+  expect(square("Read")).toHaveAttribute("aria-pressed", "true");
 });
 
-it("allows undo on an off-schedule day but disallows a new check-in", async () => {
-  list.mockResolvedValue(page([habit({ dueToday: false, checkedToday: true })]));
+it("keeps the tick of a second habit while the first one refreshes the list", async () => {
+  const both = page([habit(), habit({ habitId: "other", name: "Walk" })]);
+  list.mockResolvedValue(both);
+  const held = deferred<undefined>();
+  check.mockResolvedValueOnce(undefined).mockReturnValueOnce(held.promise);
+  renderHabits();
+  await ready();
+  await userEvent.click(square("Read"));
+  await userEvent.click(square("Walk"));
+  await waitFor(() => {
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+  // The list just read does not know about Walk yet.
+  expect(square("Walk")).toHaveAttribute("aria-pressed", "true");
+  await act(async () => {
+    held.resolve(undefined);
+    await held.promise;
+  });
+});
+
+it("checks in for a forgotten day and takes a tick back", async () => {
+  list.mockResolvedValue(page([habit({ history: withDays({ "2026-12-09": "missed" }) })]));
+  renderHabits();
+  await ready();
+  await userEvent.click(square("Read", "Wed 9"));
+  expect(check).toHaveBeenLastCalledWith(habit().habitId, "2026-12-09", true);
+  await userEvent.click(square("Read", "Thu 10"));
+  expect(check).toHaveBeenLastCalledWith(habit().habitId, "2026-12-10", false);
+});
+
+it("puts the square back and says why when the server refuses", async () => {
+  check.mockRejectedValueOnce(new ApiError(503, "service_unavailable", "Try later."));
+  renderHabits();
+  await ready();
+  await userEvent.click(square("Read"));
+  expect(await screen.findByText("The check-in was not saved")).toBeVisible();
+  expect(screen.getByText("Try later.")).toBeVisible();
+  expect(square("Read")).toHaveAttribute("aria-pressed", "false");
+  expect(list).toHaveBeenCalledTimes(1);
+});
+
+it("allows undo on an off-schedule day but no new check-in", async () => {
+  list.mockResolvedValue(page([habit({ history: withDays({ [TODAY]: "checked" }, false) })]));
   renderHabits();
   const card = await ready();
-  await userEvent.click(within(card).getByRole("button", { name: "Undo: Read" }));
-  expect(check).toHaveBeenCalled();
-  list.mockResolvedValue(page([habit({ dueToday: false })]));
-  fireEvent.focus(window);
-  await waitFor(() =>
-    expect(within(card).getByRole("button", { name: "Not scheduled today: Read" })).toBeDisabled(),
-  );
+  list.mockResolvedValue(page([habit({ history: withDays({ [TODAY]: "notScheduled" }, false) })]));
+  await userEvent.click(square("Read"));
+  expect(check).toHaveBeenCalledWith(habit().habitId, TODAY, false);
+  await waitFor(() => {
+    expect(within(card).getByText("Fri 11: Not scheduled")).toBeInTheDocument();
+  });
+  expect(within(card).queryByRole("button", { name: "Read, today" })).toBeNull();
 });
 
 it("keeps the refresh line in place so a focus refresh cannot move the buttons", async () => {
@@ -246,7 +326,7 @@ it("confirms archiving and restores from the Archived view", async () => {
   list.mockResolvedValue(page([habit({ archived: true })]));
   await user.click(screen.getByRole("link", { name: "Archived" }));
   const archived = await ready();
-  expect(within(archived).queryByRole("button", { name: /^Check in/ })).not.toBeInTheDocument();
+  expect(within(archived).queryByRole("button", { name: /today/ })).not.toBeInTheDocument();
   await user.click(within(archived).getByRole("button", { name: "Restore Read" }));
   expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ archived: true }), {
     archived: false,
@@ -266,18 +346,19 @@ it("reads the habits again after the + button added one", async () => {
   expect(create).toHaveBeenCalledExactlyOnceWith({ name: "Write", schedule: "daily" });
 });
 
-it("distinguishes a successful save from a failed refresh and never repeats it", async () => {
+it("keeps a saved tick when the refresh fails, and never repeats it", async () => {
   renderHabits();
-  const card = await ready();
+  await ready();
   const user = userEvent.setup();
   list.mockRejectedValueOnce(new Error("offline"));
-  await user.click(within(card).getByRole("button", { name: "Check in: Read" }));
+  await user.click(square("Read"));
   expect(await screen.findByText(/Saved; couldn't refresh/)).toBeVisible();
-  expect(within(card).getByRole("button", { name: "Check in: Read" })).toBeDisabled();
+  expect(square("Read")).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Edit Read" })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Retry refresh" }));
-  await waitFor(() =>
-    expect(within(card).getByRole("button", { name: "Check in: Read" })).toBeEnabled(),
-  );
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Edit Read" })).toBeEnabled();
+  });
   expect(check).toHaveBeenCalledTimes(1);
 });
 
@@ -304,9 +385,9 @@ it("ignores late list and mutation responses after switching views", async () =>
   const held = deferred<undefined>();
   check.mockReturnValueOnce(held.promise);
   renderHabits();
-  const card = await ready();
+  await ready();
   const user = userEvent.setup();
-  await user.click(within(card).getByRole("button", { name: "Check in: Read" }));
+  await user.click(square("Read"));
   list.mockResolvedValue(page([]));
   await user.click(screen.getByRole("link", { name: "Archived" }));
   expect(await screen.findByText("No archived habits")).toBeVisible();
@@ -355,14 +436,14 @@ it("refreshes when the profile-zone calendar day changes", async () => {
     await Promise.resolve();
   });
   const before = list.mock.calls.length;
-  list.mockResolvedValue(page([habit()], { today: "2026-12-12" }));
+  list.mockResolvedValue(page([tomorrow()], { today: "2026-12-12", checkInFrom: "2026-12-06" }));
   await act(async () => {
     await vi.advanceTimersByTimeAsync(15_000);
   });
   expect(list.mock.calls.length).toBeGreaterThan(before);
   vi.useRealTimers();
-  await userEvent.click(screen.getByRole("button", { name: "Check in: Read" }));
-  expect(check).toHaveBeenCalledWith(expect.anything(), "2026-12-12");
+  await userEvent.click(square("Read"));
+  expect(check).toHaveBeenCalledWith(habit().habitId, "2026-12-12", true);
 });
 
 it("discards a pending response when the session ends", async () => {
@@ -394,12 +475,13 @@ it("does not append history from a different calendar day while loading more", a
     .mockResolvedValueOnce(
       page([habit({ habitId: "tomorrow", name: "Tomorrow" })], { today: "2026-12-12" }),
     )
-    .mockResolvedValueOnce(page([habit()], { today: "2026-12-12" }));
+    .mockResolvedValueOnce(page([tomorrow()], { today: "2026-12-12", checkInFrom: "2026-12-06" }));
   await userEvent.click(screen.getByRole("button", { name: "Load more" }));
   await waitFor(() => {
     expect(list).toHaveBeenCalledTimes(3);
   });
-  await userEvent.click(await screen.findByRole("button", { name: "Check in: Read" }));
-  expect(check).toHaveBeenCalledWith(expect.anything(), "2026-12-12");
+  await screen.findByRole("button", { name: "Read, Fri 11" });
+  await userEvent.click(square("Read"));
+  expect(check).toHaveBeenCalledWith(habit().habitId, "2026-12-12", true);
   expect(screen.queryByRole("article", { name: "Tomorrow" })).not.toBeInTheDocument();
 });

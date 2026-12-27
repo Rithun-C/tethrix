@@ -163,6 +163,7 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-12-26 | The owner asked to finish the dashboard. B9-01 and B9-02 built from the approved US-50 and I-03, without journal and pages (`docs/bolts/B9-dashboard.md`) |
 | 2026-12-26 | Blocks redesign approved with all four decisions (`docs/bolts/redesign-blocks.md`): a tap on a Today tile finishes it; Dashboard is renamed Today (the API path stays `/dashboard`); Todos has two views, Open and Done; three pull requests and one deploy. Replaces the Satrix UI look; font and logo stay |
 | 2026-12-27 | New logo "Tile T": a T from three tiles, chosen by the owner from three options (`docs/brand.md`). Replaces the moon logo; the font stays. The app also gets a home screen icon |
+| 2026-12-27 | Calendar and new habit check-in approved with both recommendations (`docs/bolts/calendar.md`): a Calendar page with its own menu button shows todos and habits by day; habits can be checked in for the last 7 days (was only today, US-21); a check-in shows at once and is put back if refused (was server-confirmed, B7) |
 
 B7 design approved 2026-12-11 with all recommendations (`docs/bolts/B7-habits.md`,
 ADR-0009): current-schedule streak recalculation, archive without pausing, scheduled
@@ -457,3 +458,8 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
   `claude/adapter-mirror`: builds use our own copy in ghcr.io, same digest, and fall back
   to the original (`scripts/adapter-source.sh`, `mirror-adapter.yml`). Next: owner merges,
   then makes the package public once (`docs/runbooks/deploy-pipeline.md`).
+- 2026-12-27: Calendar built in two pull requests: #93 (`claude/calendar-api`: month
+  request, check-ins for 7 days) and `claude/calendar-ui` (Calendar page, seven squares for
+  each habit, ticks at once). No Terraform, cost or package change. 355 backend and 164
+  frontend tests. Tracker task B9-07. Next: owner merges both, approves the deploy, and
+  checks a real phone.

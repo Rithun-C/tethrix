@@ -1,7 +1,14 @@
 import { apiFetch } from "./client";
 
 export type Schedule = "daily" | number[];
-export type HistoryState = "beforeCreation" | "checked" | "notScheduled" | "pending" | "missed";
+/** `upcoming` appears only in the calendar. */
+export type HistoryState =
+  "beforeCreation" | "checked" | "notScheduled" | "pending" | "missed" | "upcoming";
+export interface HabitDay {
+  date: string;
+  state: HistoryState;
+  scheduled: boolean;
+}
 export interface HabitFields {
   name: string;
   schedule: Schedule;
@@ -17,13 +24,15 @@ export interface Habit extends HabitFields {
   checkedToday: boolean;
   currentStreak: number;
   longestStreak: number;
-  history: { date: string; state: HistoryState; scheduled: boolean }[];
+  history: HabitDay[];
 }
 export interface HabitPage {
   items: Habit[];
   nextCursor: string | null;
   today: string;
   timeZone: string;
+  /** The first day that can still be checked in. */
+  checkInFrom: string;
 }
 export function listHabits(
   archived: boolean,
@@ -46,16 +55,11 @@ export function updateHabit(
     body: { ...changes, version: habit.version },
   });
 }
-export function checkHabit(
-  habit: Pick<Habit, "habitId" | "checkedToday">,
-  today: string,
-): Promise<void> {
-  return apiFetch(
-    `/habits/${encodeURIComponent(habit.habitId)}/checkins/${encodeURIComponent(today)}`,
-    {
-      method: habit.checkedToday ? "DELETE" : "PUT",
-    },
-  );
+/** Checks a habit in for a day, or takes that check-in back. */
+export function checkHabit(habitId: string, day: string, checked: boolean): Promise<void> {
+  return apiFetch(`/habits/${encodeURIComponent(habitId)}/checkins/${encodeURIComponent(day)}`, {
+    method: checked ? "PUT" : "DELETE",
+  });
 }
 
 /** Format in the server's profile zone, never the browser's default zone. */

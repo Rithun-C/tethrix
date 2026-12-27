@@ -14,6 +14,7 @@ const LINKS = [
   { to: "/", label: "Today" },
   { to: "/todos", label: "Todos" },
   { to: "/habits", label: "Habits" },
+  { to: "/calendar", label: "Calendar" },
 ] as const;
 
 type Panel = AddKind | "account" | null;
@@ -28,6 +29,7 @@ export function Layout() {
   const { pathname, search } = useLocation();
   const [panel, setPanel] = useState<Panel>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
+  const [addDay, setAddDay] = useState<string | null>(null);
   const [added, setAdded] = useState<Record<AddKind, number>>({ todo: 0, habit: 0 });
 
   useEffect(() => {
@@ -43,6 +45,7 @@ export function Layout() {
       openAccount: () => {
         setPanel("account");
       },
+      setAddDay,
       added,
       setTimeZone,
     }),
@@ -95,6 +98,7 @@ export function Layout() {
           <AddPanel
             kind={panel}
             timeZone={timeZone}
+            day={addDay}
             onClose={close}
             onAdded={(kind) => {
               setAdded((old) => ({ ...old, [kind]: old[kind] + 1 }));

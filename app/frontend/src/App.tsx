@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router";
 
 import { Layout } from "./components/Layout";
 import { RequireAuth } from "./components/RequireAuth";
+import { CalendarPage } from "./pages/CalendarPage";
 import { CallbackPage } from "./pages/CallbackPage";
 import { TodayPage } from "./pages/TodayPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -20,6 +21,7 @@ export function App() {
           <Route index element={<TodayPage />} />
           <Route path="todos" element={<TodosPage />} />
           <Route path="habits" element={<HabitsPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

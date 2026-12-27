@@ -22,7 +22,7 @@ import { useToast } from "../ui/Toast";
 
 // The Today page (US-50; look: docs/bolts/redesign-blocks.md): today's todos and habits
 // as tiles, from one request. A todo tick shows at once and is put back if the server
-// refuses (B5); a habit check-in waits for the server, which works out the streak (B7).
+// refuses (B5). So does a habit check-in; its streak follows when the server has it.
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : "Something went wrong.";
@@ -37,6 +37,9 @@ export function TodayPage() {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const request = useRef<AbortController | null>(null);
   const shownDay = useRef<string | null>(null);
+  // Check-ins on their way to the server. An answer read before one of them was saved must
+  // not take its tick away.
+  const checking = useRef(new Map<string, boolean>());
   // Habits already checked when the day was loaded. On a busy day these fold into one
   // row; a tile finished now stays in its place, so a wrong tap is easy to undo.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
@@ -53,8 +56,18 @@ export function TodayPage() {
       const controller = new AbortController();
       request.current = controller;
       try {
-        const next = await getDashboard(controller.signal);
+        const answer = await getDashboard(controller.signal);
         if (controller.signal.aborted) return;
+        const next: Dashboard = {
+          ...answer,
+          habits: answer.habits && {
+            ...answer.habits,
+            items: answer.habits.items.map((h) => ({
+              ...h,
+              checkedToday: checking.current.get(h.habitId) ?? h.checkedToday,
+            })),
+          },
+        };
         const old = shownDay.current;
         const fresh = reason === "day" || old !== next.today;
         shownDay.current = next.today;
@@ -144,20 +157,42 @@ export function TodayPage() {
     }
   };
 
+  const showChecked = (habitId: string, checked: boolean) => {
+    setData(
+      (current) =>
+        current && {
+          ...current,
+          habits: current.habits && {
+            ...current.habits,
+            items: current.habits.items.map((h) =>
+              h.habitId === habitId ? { ...h, checkedToday: checked } : h,
+            ),
+          },
+        },
+    );
+  };
+
   const toggleHabit = async (habit: DashboardHabit, day: string) => {
-    markPending(habit.habitId, true);
+    const { habitId } = habit;
+    const checked = !habit.checkedToday;
+    checking.current.set(habitId, checked);
+    showChecked(habitId, checked);
+    markPending(habitId, true);
     try {
-      await checkHabit(habit, day);
+      await checkHabit(habitId, day, checked);
+      checking.current.delete(habitId);
     } catch (error) {
+      checking.current.delete(habitId);
+      showChecked(habitId, !checked);
       toast({
         tone: "danger",
         title: habit.checkedToday ? "The check-in was not undone" : "The check-in was not saved",
         text: errorText(error),
       });
     }
-    // After a refusal too: the habit or the date may have changed.
+    markPending(habitId, false);
+    // For the streak, and after a refusal too: the habit or the date may have changed.
     await load("checkIn");
-    markPending(habit.habitId, false);
   };
 
   const todos = data?.todos.items ?? [];

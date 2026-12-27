@@ -7,20 +7,36 @@ import {
   profileDate,
   updateHabit,
   type Habit,
+  type HabitDay,
   type HabitPage,
 } from "../api/habits";
 import { useAuth } from "../auth/AuthProvider";
 import { EditHabitPanel } from "../components/EditHabitPanel";
 import { HabitBand } from "../components/HabitBand";
+import { withTick } from "../components/habitDays";
 import { useShell } from "../components/shell";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
+import { useToast } from "../ui/Toast";
 
 function failure(error: unknown): string {
   if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
     return "This habit changed or is no longer available. Close any edit and open it again before trying again.";
   }
   return error instanceof ApiError ? error.message : "Could not reach the server. Try again.";
+}
+
+const tickKey = (habitId: string, day: string) => `${habitId}:${day}`;
+
+/** The habit with some of its days ticked or not, before the server has said so. */
+function withTicks(habit: Habit, ticks: ReadonlyMap<string, boolean>, today: string): Habit {
+  return {
+    ...habit,
+    history: habit.history.map((day) => {
+      const checked = ticks.get(tickKey(habit.habitId, day.date));
+      return checked === undefined ? day : withTick(day, checked, today);
+    }),
+  };
 }
 
 export function HabitsPage() {
@@ -36,6 +52,10 @@ function HabitView({ archived }: { archived: boolean }) {
   const { added, openAdd, setTimeZone } = useShell();
   const [page, setPage] = useState<HabitPage | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const toast = useToast();
+  // Taps the server has not confirmed yet. They are laid over whatever list is on screen, so
+  // a refresh for one tap cannot take away the tick of the next one.
+  const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -163,6 +183,49 @@ function HabitView({ archived }: { archived: boolean }) {
     }
   };
 
+  /** Shows the tick at once; the server then works out the streak. */
+  const tick = async (habit: Habit, day: HabitDay, today: string) => {
+    const key = tickKey(habit.habitId, day.date);
+    if (ticks.has(key)) return;
+    const checked = day.state !== "checked";
+    setTicks((current) => new Map(current).set(key, checked));
+    const settle = () => {
+      setTicks((current) => {
+        const next = new Map(current);
+        next.delete(key);
+        return next;
+      });
+    };
+    try {
+      await checkHabit(habit.habitId, day.date, checked);
+    } catch (error) {
+      if (!isLive()) return;
+      settle();
+      toast({
+        tone: "danger",
+        title: checked ? "The check-in was not saved" : "The check-in was not undone",
+        text: failure(error),
+      });
+      if (error instanceof ApiError && (error.status === 409 || error.status === 404))
+        await refresh();
+      return;
+    }
+    if (!isLive()) return;
+    // Saved: it becomes part of the list, so it stays if the refresh fails.
+    setPage(
+      (current) =>
+        current && {
+          ...current,
+          items: current.items.map((h) =>
+            h.habitId === habit.habitId ? withTicks(h, new Map([[key, checked]]), today) : h,
+          ),
+        },
+    );
+    settle();
+    lifecycle.current.savedPending = true;
+    await refresh(true);
+  };
+
   const loadMore = async () => {
     if (!page?.nextCursor) return;
     const life = lifecycle.current;
@@ -244,10 +307,12 @@ function HabitView({ archived }: { archived: boolean }) {
           {page.items.map((habit, index) => (
             <HabitBand
               key={habit.habitId}
-              habit={habit}
+              habit={withTicks(habit, ticks, page.today)}
+              today={page.today}
+              checkInFrom={page.checkInFrom}
               index={index}
               busy={stale || busy.has(habit.habitId)}
-              onCheck={() => void mutate(habit.habitId, () => checkHabit(habit, page.today))}
+              onTick={(day) => void tick(habit, day, page.today)}
               onRestore={() =>
                 void mutate(habit.habitId, () => updateHabit(habit, { archived: false }))
               }
