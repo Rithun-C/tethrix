@@ -92,3 +92,29 @@ Lambda, and the role already has Query on the table and on GSI1.
 user's time zone, limits, two users, bad months, habits that cannot be read.
 `tests/test_habits.py`: the seven days, the day before them, before the habit existed, and
 days that are not scheduled.
+`CalendarPage.test.tsx`, `HabitsPage.test.tsx`, `TodayPage.test.tsx`: ticks that show at
+once and go back when refused, a second tap while the first is on its way, locked days,
+moving between months, a day that is never called finished when something is missing, and
+HTML-looking text shown as text.
+
+## 8. Build notes
+
+| Pull request | Branch | What |
+|---|---|---|
+| 93 | `claude/calendar-api` | The month request, check-ins for seven days, these docs |
+| Second | `claude/calendar-ui` | Calendar page, the squares on Habits, ticks at once on Today, tracker |
+
+- A tick is laid over the list on screen until the server has confirmed it. Why: each
+  check-in reads the list again for the streak, and the answer for the first habit may be
+  older than the tap on the second one. Without this, the second tick would blink.
+- If a check-in is saved but the refresh fails, the tick stays and the message says so.
+- A todo ticked in the calendar stays on that day until the month is read again, so a wrong
+  tap is easy to undo. After that it stands on the day it was finished.
+- If a list was cut or the habits could not be read, no day is called finished: the page
+  cannot know.
+- The month is in the address of the request, never a todo, a habit or a name.
+- Five menu buttons fit at 393 px. Below 370 px the letters are smaller.
+
+Checked by hand on the local stack: Calendar and Habits at 320, 393 and 1280 px, light and
+dark, a month with six weeks, the + button on a chosen day, archived habits. Still to do by
+the owner: a real phone.
