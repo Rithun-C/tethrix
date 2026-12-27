@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
 import { useAuth } from "../auth/AuthProvider";
 import { TethrixLogo } from "../brand/Logo";
+import { forgetPage, rememberPage } from "../lastPage";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ToastProvider } from "../ui/Toast";
@@ -24,10 +25,14 @@ type Panel = AddKind | "account" | null;
  */
 export function Layout() {
   const { user, signOut } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [panel, setPanel] = useState<Panel>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
   const [added, setAdded] = useState<Record<AddKind, number>>({ todo: 0, habit: 0 });
+
+  useEffect(() => {
+    rememberPage(`${pathname}${search}`);
+  }, [pathname, search]);
 
   const close = useCallback(() => {
     setPanel(null);
@@ -69,7 +74,7 @@ export function Layout() {
                     setPanel(pathname === "/habits" ? "habit" : "todo");
                   }}
                 >
-                  <svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true">
+                  <svg viewBox="0 0 26 26" width="20" height="20" aria-hidden="true">
                     <path d="M13 3v20M3 13h20" />
                   </svg>
                   <span className="menu-add-word">Add</span>
@@ -103,7 +108,14 @@ export function Layout() {
               {user?.email && <span>Signed in as {user.email}</span>}
               {timeZone && <span>Your day follows {timeZone} time</span>}
             </p>
-            <Button onClick={signOut}>Sign out</Button>
+            <Button
+              onClick={() => {
+                forgetPage();
+                signOut();
+              }}
+            >
+              Sign out
+            </Button>
           </Dialog>
         )}
       </ShellContext>

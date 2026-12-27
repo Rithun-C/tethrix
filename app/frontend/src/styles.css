@@ -53,8 +53,8 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --control: 48px; /* every control is at least 44px high */
-  --menu-height: 76px;
+  --control: 44px; /* the smallest size a thumb hits well */
+  --menu-height: 60px;
   --motion: 350ms cubic-bezier(0.3, 0.8, 0.3, 1);
 
   /* Room for a phone's rounded corners and home bar (viewport-fit=cover). */
@@ -63,8 +63,10 @@
 
   color-scheme: light;
   font-family: "Sansation", system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%; /* iPhones: no bigger text when turned sideways */
+  text-size-adjust: 100%;
   color: var(--text);
   background: var(--bg);
 }
@@ -96,8 +98,8 @@ html:has(dialog[open]) {
 
 h1 {
   margin: 0;
-  font-size: 34px;
-  line-height: 44px;
+  font-size: 24px;
+  line-height: 32px;
   font-weight: 700;
 }
 
@@ -154,7 +156,7 @@ h2 {
 }
 
 .logo-word {
-  font-size: 1.75rem;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1;
 }
@@ -174,7 +176,7 @@ h2 {
   flex-direction: column;
   min-width: 0;
   box-sizing: border-box;
-  padding: calc(var(--space-3) + var(--safe-top)) var(--space-2) var(--space-2);
+  padding: calc(var(--space-2) + var(--safe-top)) var(--space-2) var(--space-2);
 }
 
 .menu {
@@ -182,7 +184,7 @@ h2 {
   position: sticky;
   bottom: 0;
   z-index: 2;
-  padding: var(--gap) var(--space-2) calc(var(--space-2) + var(--safe-bottom));
+  padding: var(--gap) var(--space-2) max(var(--space-2), calc(var(--safe-bottom) - 10px));
   background: var(--bg);
 }
 
@@ -253,7 +255,7 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 var(--space-2) var(--space-3);
+  margin: 0 var(--space-2) var(--space-1);
 }
 
 .page-note,
@@ -280,8 +282,8 @@ h2 {
 
 @media (width >= 900px) {
   h1 {
-    font-size: 44px;
-    line-height: 56px;
+    font-size: 32px;
+    line-height: 44px;
   }
 
   .layout {
@@ -380,18 +382,18 @@ h2 {
   display: flex;
   gap: var(--gap);
   flex: 10 0 auto;
-  min-height: 96px;
+  min-height: 68px;
   transition: flex-grow var(--motion);
 }
 
 .tile-row-high {
   flex-grow: 15;
-  min-height: 120px;
+  min-height: 76px;
 }
 
 .tile-row-done {
   flex-grow: 1;
-  min-height: 72px;
+  min-height: 56px;
 }
 
 .tile {
@@ -399,9 +401,9 @@ h2 {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) 14px;
+  padding: 10px 12px;
   border: 0;
   border-radius: var(--radius-block);
   color: var(--block-ink);
@@ -423,9 +425,9 @@ h2 {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 700;
-  line-height: 1.12;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
@@ -434,15 +436,15 @@ h2 {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-2);
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.2;
 }
 
 .tile-box {
   flex: none;
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border: 2px solid currentcolor;
   border-radius: var(--radius-small);
 }
@@ -465,12 +467,12 @@ h2 {
 }
 
 .tile-high .tile-title {
-  font-size: 26px;
+  font-size: 18px;
 }
 
 .tile-high.tile-wide .tile-title {
-  font-size: 40px;
-  line-height: 1.05;
+  font-size: 24px;
+  line-height: 1.1;
 }
 
 /* After .tile, so their text colours win. */
@@ -500,17 +502,17 @@ h2 {
 
 .tile-done .tile-title {
   -webkit-line-clamp: 1;
-  font-size: 17px;
+  font-size: 15px;
   text-decoration: line-through;
 }
 
 .tiles-busy .tile-title {
   -webkit-line-clamp: 2;
-  font-size: 18px;
+  font-size: 15px;
 }
 
 .tiles-busy .tile-high .tile-title {
-  font-size: 21px;
+  font-size: 16px;
 }
 
 .done-row {
@@ -518,8 +520,8 @@ h2 {
   align-items: center;
   justify-content: space-between;
   flex: none;
-  height: 52px;
-  padding: 0 var(--space-4);
+  height: 44px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--radius-block);
   background: var(--quiet);
@@ -537,18 +539,18 @@ h2 {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-6);
-  padding: 20px 18px;
+  padding: 14px;
   border-radius: var(--radius-block);
 }
 
 .empty-tile h2 {
-  font-size: 40px;
-  line-height: 1.02;
+  font-size: 26px;
+  line-height: 1.1;
 }
 
 .empty-tile p {
   margin: 0;
-  font-size: 18px;
+  font-size: 15px;
 }
 
 .empty-todos {
@@ -584,27 +586,40 @@ h2 {
   .tile-row {
     flex: 1 1 calc(50% - 8px);
     gap: 8px;
-    min-height: 200px;
+    min-height: 150px;
   }
 
   .tile-row-high {
-    min-height: 260px;
+    min-height: 180px;
   }
 
   .tile-row-done {
-    min-height: 88px;
+    min-height: 80px;
   }
 
   .tiles-busy .tile-row {
-    min-height: 130px;
+    min-height: 110px;
   }
 
   .tile {
-    padding: var(--space-4) 18px;
+    padding: 14px var(--space-4);
+  }
+
+  .tile-title {
+    font-size: 20px;
+  }
+
+  .tile-high .tile-title {
+    font-size: 22px;
+  }
+
+  .tiles-busy .tile-title,
+  .tiles-busy .tile-high .tile-title {
+    font-size: 17px;
   }
 
   .tile-high.tile-wide .tile-title {
-    font-size: 52px;
+    font-size: 34px;
   }
 
   .done-row {
@@ -630,11 +645,11 @@ h2 {
   display: inline-flex;
   align-items: center;
   height: 44px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: var(--radius-control);
   background: var(--quiet);
   color: var(--text);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -645,18 +660,18 @@ h2 {
 }
 
 .todo-group + .todo-group {
-  margin-top: var(--space-3);
+  margin-top: 10px;
 }
 
 .todo-group h2 {
-  margin: 0 var(--space-2) 6px;
-  font-size: 18px;
+  margin: 0 var(--space-2) 4px;
+  font-size: 15px;
 }
 
 .todo-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--gap);
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -664,18 +679,18 @@ h2 {
 
 .todo-row {
   display: flex;
-  min-height: 60px;
+  min-height: 44px;
   border-radius: var(--radius-block);
   color: var(--block-ink);
 }
 
 .todo-row.block-done {
-  min-height: 52px;
+  min-height: 44px;
   color: var(--quiet-text);
 }
 
 .todo-row-high {
-  min-height: 80px;
+  min-height: 52px;
 }
 
 /* The real checkbox covers its corner of the row, so it is easy to hit. */
@@ -685,7 +700,7 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 54px;
+  width: 44px;
 }
 
 .todo-tick input {
@@ -699,8 +714,8 @@ h2 {
 }
 
 .todo-tick .tile-box {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
 }
 
 .todo-tick input:focus-visible + .tile-box {
@@ -715,7 +730,7 @@ h2 {
   justify-content: space-between;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  padding: 6px 12px 6px 0;
   border: 0;
   border-radius: var(--radius-block);
   background: transparent;
@@ -732,24 +747,24 @@ h2 {
 
 .todo-title {
   min-width: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
 .todo-row-high .todo-title {
-  font-size: 21px;
+  font-size: 17px;
 }
 
 .block-done .todo-title {
-  font-size: 17px;
+  font-size: 15px;
   text-decoration: line-through;
 }
 
 .todo-due {
   flex: none;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .load-more {
@@ -767,11 +782,10 @@ h2 {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: 10px;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 204px;
-  padding: var(--space-4);
+  padding: 12px;
   border-radius: var(--radius-block);
 }
 
@@ -786,19 +800,19 @@ h2 {
 }
 
 .band h2 {
-  font-size: 24px;
+  font-size: 18px;
   overflow-wrap: anywhere;
 }
 
 .band p {
-  margin: 6px 0 0;
-  font-size: 15px;
+  margin: 2px 0 0;
+  font-size: 13px;
 }
 
 .band .band-streak {
   flex: none;
   margin: 0;
-  font-size: 68px;
+  font-size: 38px;
   font-weight: 700;
   line-height: 0.85;
 }
@@ -816,7 +830,7 @@ h2 {
 }
 
 .band .band-edit {
-  flex: 0 0 76px;
+  flex: 0 0 68px;
 }
 
 .block-habit-0 .band-check {
@@ -845,12 +859,12 @@ h2 {
   outline-color: var(--text);
 }
 
-/* The last 30 days, oldest first: filled is done, an outline is missed, and an empty
+/* The last 30 days in one row, oldest first: filled is done, an outline is missed, and an empty
    place was not scheduled. Each day also has its words, and the edit panel lists them. */
 .history {
   display: grid;
-  grid-template-columns: repeat(15, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -858,8 +872,8 @@ h2 {
 
 .history li {
   box-sizing: border-box;
-  height: 19px;
-  border-radius: 4px;
+  height: 16px;
+  border-radius: 3px;
 }
 
 .history .day-checked {
@@ -918,18 +932,18 @@ h2 {
   flex-direction: column;
   justify-content: space-between;
   gap: var(--space-6);
-  padding: var(--space-6) 20px;
+  padding: 20px 16px;
   background: var(--block-ink);
   color: #ffffff;
 }
 
 .splash-message .logo-word {
-  font-size: 60px;
+  font-size: 44px;
 }
 
 .splash-message p {
   margin: var(--space-3) 0 0;
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .splash-message .btn {
@@ -964,7 +978,7 @@ h2 {
   box-sizing: border-box;
   min-width: 44px;
   min-height: var(--control);
-  padding: 0 18px;
+  padding: 0 14px;
   border: 2px solid transparent;
   border-radius: var(--radius-control);
   background: transparent;
@@ -977,8 +991,8 @@ h2 {
 
 .btn-sm {
   min-height: 44px;
-  padding: 0 14px;
-  font-size: 15px;
+  padding: 0 12px;
+  font-size: 14px;
 }
 
 .btn-primary {
@@ -1028,7 +1042,7 @@ h2 {
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .form-actions {
@@ -1066,7 +1080,7 @@ h2 {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -1093,14 +1107,14 @@ h2 {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 52px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 12px;
   border: 2px solid var(--text);
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .input::placeholder {
@@ -1118,8 +1132,8 @@ h2 {
 
 .textarea {
   height: auto;
-  min-height: 92px;
-  padding: 10px 14px;
+  min-height: 72px;
+  padding: 8px 12px;
   resize: vertical;
 }
 
@@ -1134,7 +1148,7 @@ h2 {
 .choices-row {
   display: flex;
   gap: var(--gap);
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .choice {
@@ -1160,10 +1174,10 @@ h2 {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 46px;
+  height: 44px;
   border: 2px solid var(--text);
   border-radius: var(--radius-control);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -1214,8 +1228,8 @@ h2 {
 .dialog-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: var(--space-4) var(--space-4) calc(var(--space-6) + var(--safe-bottom));
+  gap: 10px;
+  padding: 12px var(--space-3) calc(var(--space-3) + var(--safe-bottom));
 }
 
 .dialog-heading {
@@ -1226,7 +1240,7 @@ h2 {
 }
 
 .dialog-heading h2 {
-  font-size: 24px;
+  font-size: 19px;
 }
 
 .account-facts {
@@ -1253,7 +1267,7 @@ h2 {
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--gap);
-  padding: 14px var(--space-4);
+  padding: 10px 12px;
   border-radius: var(--radius-block);
   background: var(--quiet);
 }
@@ -1294,7 +1308,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 10px 10px 10px var(--space-4);
+  padding: 6px 6px 6px 12px;
   border-radius: var(--radius-block);
   background: var(--text);
   color: var(--bg);

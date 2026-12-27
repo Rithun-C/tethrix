@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
 import { FakeAuth } from "./auth/fakeAuth";
+import { lastPage } from "./lastPage";
 
 /** Answers the API like the backend would for alice. */
 function backend(overrides: Record<string, Response> = {}) {
@@ -126,6 +127,10 @@ describe("App, signed in", () => {
 
     expect(auth.signOut).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // A new sign-in must not start before the sign-out has reached the server.
+    expect(screen.getByRole("status")).toHaveTextContent("Signing out...");
+    expect(auth.signIn).not.toHaveBeenCalled();
+    expect(lastPage()).toBeNull();
   });
 
   it("goes back to sign-in when the API answers 401", async () => {
@@ -217,7 +222,7 @@ describe("Idle sign-out (SR-05)", () => {
   it("signs out after the idle limit without activity", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     backend();
-    const auth = renderAt("/", new FakeAuth(), 5 * 60 * 1000);
+    const auth = renderAt("/habits", new FakeAuth(), 5 * 60 * 1000);
     await screen.findByRole("navigation", { name: "Main" });
 
     await act(async () => {
@@ -225,6 +230,8 @@ describe("Idle sign-out (SR-05)", () => {
     });
 
     expect(auth.signOut).toHaveBeenCalledOnce();
+    // Unlike the button: after signing in again the app opens where it was.
+    expect(lastPage()).toBe("/habits");
   });
 
   it("stays signed in while the user is active", async () => {
