@@ -342,6 +342,11 @@ h2 {
   .page-heading .account-button {
     display: none;
   }
+
+  /* The menu already shows the logo here. */
+  .today-heading {
+    display: none;
+  }
 }
 
 /* ---- Block colours: tiles on Today, rows on Todos ---- */

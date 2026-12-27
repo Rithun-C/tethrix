@@ -149,7 +149,7 @@ is about 393 x 659 px. So that is now the size to design for.
 
 | On 393 x 659 | Before | Now |
 |---|---|---|
-| Title | 34 px | 24 px |
+| Page title | 34 px | 24 px |
 | Tile title, high priority | 26 px | 18 px |
 | Tile title, other | 22 px | 17 px |
 | Todo row, high priority | 80 px | 52 px |
@@ -168,3 +168,7 @@ Today. The sign-out after an hour did the same. Now `lastPage.ts` keeps the addr
 last page on the device until midnight. Why not longer: a new day should start on Today.
 Only an address from a fixed list is stored, never a todo, a habit or a token. The Sign out
 button removes it.
+
+The top of Today shows the logo and the name "tethrix" instead of "Sun 27: 8 to go" (owner's
+choice, 2026-12-27). Screen readers still hear the day and how much is left, as a hidden
+heading. On a computer the menu already has the logo, so the tiles start at the top.

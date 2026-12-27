@@ -5,6 +5,7 @@ import { ApiError } from "../api/client";
 import { getDashboard, type Dashboard, type DashboardHabit } from "../api/dashboard";
 import { checkHabit, profileDate } from "../api/habits";
 import { sortForView, updateTodo, type TodoSummary } from "../api/todos";
+import { TethrixLogo } from "../brand/Logo";
 import { useShell } from "../components/shell";
 import {
   PRIORITY_WORDS,
@@ -178,18 +179,20 @@ export function TodayPage() {
 
   return (
     <div className="today">
-      <header className="page-heading">
-        <h1>
-          {data ? (
-            <time dateTime={data.today}>
-              {tiles.length > 0 ? shortDay(data.today) : longDay(data.today)}
-            </time>
-          ) : (
-            "Today"
-          )}
-          {tiles.length > 0 &&
-            (left > 0 ? `: ${String(left)}${more ? "+" : ""} to go` : allDone ? ": all done" : "")}
-        </h1>
+      {/* The logo is what people see; screen readers still get the day and the count. */}
+      <h1 className="visually-hidden">
+        {data ? (
+          <time dateTime={data.today}>
+            {tiles.length > 0 ? shortDay(data.today) : longDay(data.today)}
+          </time>
+        ) : (
+          "Today"
+        )}
+        {tiles.length > 0 &&
+          (left > 0 ? `: ${String(left)}${more ? "+" : ""} to go` : allDone ? ": all done" : "")}
+      </h1>
+      <header className="page-heading today-heading">
+        <TethrixLogo size={36} />
         <Button variant="ink" className="account-button" aria-label="Account" onClick={openAccount}>
           <AccountIcon />
         </Button>
