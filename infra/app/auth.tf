@@ -94,14 +94,15 @@ resource "aws_cognito_user_pool_client" "web" {
   # No password sign-in through the API: passwords are only typed on Cognito's page.
   explicit_auth_flows = ["ALLOW_REFRESH_TOKEN_AUTH"]
 
-  # ADR-0003 decision 5, SR-05.
+  # Sign in once every 90 days on each device (ADR-0003 update 2026-12-27, SR-05). The 90
+  # days count from the sign-in; using the app does not extend them.
   access_token_validity  = 60
   id_token_validity      = 60
-  refresh_token_validity = 12
+  refresh_token_validity = 90
   token_validity_units {
     access_token  = "minutes"
     id_token      = "minutes"
-    refresh_token = "hours"
+    refresh_token = "days"
   }
 
   # Sign-out revokes the refresh token (SR-05).

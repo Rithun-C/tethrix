@@ -53,6 +53,13 @@ COPY src ./src
 # Type errors stop the build; then Vite writes the finished site to /app/dist.
 RUN tsc --noEmit && vite build --configLoader runner
 
+# A compressed copy next to each script, style and drawing, about a third of the size. The
+# backend sends it to browsers that accept gzip (static.py), so nothing is compressed
+# while someone waits. Fonts and PNGs are compressed already. -n: no time stamp, so the
+# same input gives the same file.
+RUN find dist/assets -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' \) \
+    -exec gzip -9 -k -n {} +
+
 # ---- dist: only the built files, for `make frontend-dist` ----------------------------
 # An image that holds nothing but the contents of /app/dist. It is never run:
 # `docker build --target dist --output type=local,dest=...` copies the files out to the

@@ -4,7 +4,9 @@ The frontend build (index.html plus content-hashed files in assets/) is copied i
 backend image at STATIC_DIR. Then:
 
 - /assets/<file>   the file itself, cached by browsers for a year. The names contain a
-                   hash of the content, so a new build always has new names.
+                   hash of the content, so a new build always has new names. If the
+                   build left a compressed copy next to it (<file>.gz) and the browser
+                   accepts gzip, that copy is sent: a third of the size.
 - /api/...         never here: the API routes answer, and an unknown API path stays a
                    JSON 404 instead of turning into the React page.
 - anything else    index.html, never cached, so React Router can show the right screen
@@ -17,6 +19,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.responses import FileResponse, Response
 from starlette.staticfiles import StaticFiles
@@ -27,7 +30,10 @@ INDEX_CACHE = "no-cache"
 
 
 class _CachedStaticFiles(StaticFiles):
-    """Starlette's static files, plus the long cache header.
+    """Starlette's static files, plus the long cache header and compressed copies.
+
+    Only these files are compressed, never an API answer: compressing private data
+    together with something an attacker chose can leak it through the size (BREACH).
 
     StaticFiles itself refuses any path that leads outside its folder (for example
     /assets/../../etc/passwd), so it cannot be used to read other files (T-037).
@@ -40,7 +46,17 @@ class _CachedStaticFiles(StaticFiles):
         scope: Scope,
         status_code: int = 200,
     ) -> Response:
+        small = f"{os.fspath(full_path)}.gz"
+        use_small = "gzip" in Headers(scope=scope).get("accept-encoding", "") and os.path.isfile(
+            small
+        )
+        if use_small:
+            full_path, stat_result = small, os.stat(small)
+        # The content type stays right: Python reads "app.js.gz" as JavaScript, gzipped.
         response = super().file_response(full_path, stat_result, scope, status_code)
+        if use_small:
+            response.headers["content-encoding"] = "gzip"
+        response.headers["vary"] = "Accept-Encoding"
         response.headers["cache-control"] = ASSETS_CACHE
         return response
 

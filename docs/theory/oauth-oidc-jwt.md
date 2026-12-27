@@ -82,7 +82,7 @@ address bar (now discouraged), and the *password grant* let the app collect the 
 |---|---|---|---|
 | Access token | Calling the API | 60 minutes | API Gateway and FastAPI |
 | ID token | Telling the app who signed in (email) | 60 minutes | The React app only |
-| Refresh token | Getting new access and ID tokens without signing in again | 12 hours | Cognito only |
+| Refresh token | Getting new access and ID tokens without signing in again | 90 days (12 hours until 2026-12-27) | Cognito only |
 
 Short access tokens limit the damage if one is stolen: it stops working within an hour.
 The refresh token lives longer but can be revoked; sign-out revokes it
@@ -149,14 +149,15 @@ Where the app keeps them, and why (T-015):
 | Place | Script can read it | Survives reload | Used here for |
 |---|---|---|---|
 | Memory (a variable) | Yes, while the page is open | No | Access and ID token |
-| `sessionStorage` | Yes | Yes, same tab only, gone when the tab closes | Refresh token and profile only (`SessionUserStore`) |
-| `localStorage` | Yes | Yes, forever, all tabs | Nothing |
+| `sessionStorage` | Yes | Yes, same tab only, gone when the tab closes | The one-time secret (PKCE verifier) during a sign-in |
+| `localStorage` | Yes | Yes, forever, all tabs | Refresh token and profile only (`SessionUserStore`), so the session survives closing the app |
 | `HttpOnly` cookie | No | Yes | Nothing (see section 9) |
 
 So the protection is mainly: do not have XSS in the first place. That is the job of the
 CSP header (no inline scripts, only our own script files), React escaping text by
-default, and the rich-text sanitising in B8. Short token lifetimes and the 60-minute idle
-sign-out limit what a stolen token is worth.
+default, and the rich-text sanitising in B8. A stolen access token is worth at
+most 60 minutes. A stolen refresh token is worth up to 90 days, until it is revoked: that is
+the price of not signing in every day (ADR-0003, update 2026-12-27).
 
 ## 9. The cookie alternative: backend for frontend (BFF)
 
