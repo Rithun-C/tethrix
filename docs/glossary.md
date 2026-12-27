@@ -333,6 +333,8 @@ they first come up. AWS service names are explained in the bolt where they are f
 | Plan role / deploy role | Our two CI roles: one can only read for `terraform plan`, the other can push and apply, and only after approval. |
 | Permissions boundary | A ceiling attached to an IAM role. The role can never do more than the boundary allows, whatever its own policies say. |
 | Managed policy (customer) | An IAM policy that exists on its own, can be attached to several roles, and keeps old versions. Inline policies belong to one role. |
+| Mirror (registry) | Our own copy of someone else's image, kept so that builds do not depend on their server. The digest proves it is the same content. |
+| Rate limit, 429 | A server refusing requests because too many came from one address. 429 is the HTTP status code for it. |
 | Explicit deny | A Deny statement. It always wins over any Allow, so it guards against a later mistake in an allow. |
 | `terraform test` | Terraform's own test runner. Ours checks the CI policies offline, with fake keys and fixed values. |
 | Plan fingerprint | A short hash of which resources a plan changes and how. The deploy job stops if it differs from the plan the owner approved. |

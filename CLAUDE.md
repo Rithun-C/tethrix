@@ -452,3 +452,8 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
 - 2026-12-27: #80 merged (Todos, Habits and sign-in screens). New logo Tile T written on
   `claude/tile-t-logo`: menu, account panel, sign-in screens, browser tab and a new phone
   home screen icon. Frontend and docs only. Next: owner merges and approves the deploy.
+- 2026-12-27: The first deploy of the logo (`7013710`) failed: `public.ecr.aws` refused the
+  Lambda Web Adapter download (429, anonymous limit per IP address). Fix written on
+  `claude/adapter-mirror`: builds use our own copy in ghcr.io, same digest, and fall back
+  to the original (`scripts/adapter-source.sh`, `mirror-adapter.yml`). Next: owner merges,
+  then makes the package public once (`docs/runbooks/deploy-pipeline.md`).

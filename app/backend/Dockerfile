@@ -20,6 +20,8 @@ FROM scratch AS frontend-dist
 
 # Lambda Web Adapter (ADR-0004): turns Lambda events into HTTP requests for uvicorn.
 # Released by AWS (github.com/aws/aws-lambda-web-adapter) on 2026-09-18.
+# The make targets take the same image (same digest) from our copy in ghcr.io when they
+# can, because public.ecr.aws limits anonymous downloads (scripts/adapter-source.sh).
 FROM public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0@sha256:17cfd08eff1dfea3f6a9a1e9c65fdac80aa4919b6085e746615530f43f57d2f1 AS lambda-adapter
 
 FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-base
