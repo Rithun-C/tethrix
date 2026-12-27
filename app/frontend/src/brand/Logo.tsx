@@ -1,8 +1,9 @@
 /**
- * The Tethrix logo, from the owner's logo canvas (docs/brand.md).
+ * The Tethrix logo (docs/brand.md): a T built from three tiles, like the blocks in the app.
  *
- * Drawn as inline SVG so its colours come from the design tokens in styles.css: the orbit
- * and canyon lines switch to the reversed colours in dark mode by themselves.
+ * Drawn as inline SVG so its colours are the block tokens in styles.css. They are the same
+ * in light and dark, so the mark never needs a second version; only the word changes with
+ * the text colour around it.
  */
 
 type MarkProps = {
@@ -10,17 +11,13 @@ type MarkProps = {
   size?: number;
 };
 
-/** The mark alone: the moon Tethys, its crater and canyon, on an orbit arc. */
+/** The mark alone. */
 export function TethrixMark({ size = 32 }: MarkProps) {
   return (
     <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" className="logo-mark">
-      <path className="logo-line" d="M37 101.84 A46 46 0 1 1 99.84 39" strokeWidth="6" />
-      <circle className="logo-deep" cx="60" cy="62" r="30" />
-      <path className="logo-violet" d="M81.21 40.79 A30 30 0 0 0 38.79 83.21 Z" />
-      <circle className="logo-deep" cx="49" cy="52" r="11" />
-      <circle className="logo-light" cx="50.5" cy="53.5" r="3.6" />
-      <path className="logo-cut" d="M50 86 Q72 82 84 58" strokeWidth="4" />
-      <circle className="logo-light" cx="99.84" cy="39" r="5" />
+      <rect className="logo-tomato" x="8" y="8" width="66" height="44" rx="11" />
+      <rect className="logo-yellow" x="80" y="8" width="32" height="44" rx="11" />
+      <rect className="logo-violet" x="38" y="58" width="44" height="54" rx="11" />
     </svg>
   );
 }
@@ -29,18 +26,18 @@ export function TethrixMark({ size = 32 }: MarkProps) {
 export function TethrixWord() {
   return (
     <span className="logo-word" role="img" aria-label="Tethrix">
-      teth<span className="logo-word-accent">rix</span>
+      tethrix
     </span>
   );
 }
 
-/** Mark plus wordmark ("teth" in ink, "rix" in violet). Screen readers hear "Tethrix". */
+/** Mark plus word. Screen readers hear "Tethrix" once. */
 export function TethrixLogo({ size = 32 }: MarkProps) {
   return (
     <span className="logo" role="img" aria-label="Tethrix">
       <TethrixMark size={size} />
       <span className="logo-word" aria-hidden="true">
-        teth<span className="logo-word-accent">rix</span>
+        tethrix
       </span>
     </span>
   );
