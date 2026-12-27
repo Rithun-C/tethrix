@@ -84,7 +84,8 @@ As a user, I want to create a habit with a schedule so that I know which days it
 
 **US-21: Check in**
 As a user, I want to check in a habit for today, and undo it.
-- [ ] Only today can be checked in (past days are Later).
+- [ ] Today and the six days before it can be checked in (changed 2026-12-27, was only
+      today; `docs/bolts/calendar.md`).
 - [ ] Checking in twice on the same day has no extra effect.
 
 **US-22: See streaks and history**

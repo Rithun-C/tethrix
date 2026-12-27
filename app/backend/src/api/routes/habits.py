@@ -23,6 +23,7 @@ from api.habits import (
     HabitChanged,
     HabitNotFound,
     HabitReadLimit,
+    first_check_in_day,
 )
 
 log = logging.getLogger(__name__)
@@ -117,6 +118,7 @@ def list_habits(
         "nextCursor": next_cursor,
         "today": day.isoformat(),
         "timeZone": str(zone),
+        "checkInFrom": first_check_in_day(day).isoformat(),
     }
 
 
@@ -150,7 +152,7 @@ async def change_checkin(request: Request, user: UserDep, habit_id: str, day: st
     habit_id = checked_id(habit_id)
     if await request.body():
         raise HTTPException(status_code=400)
-    # Validate ownership before exposing whether this habit is eligible today. The
+    # Validate ownership before exposing whether this habit is eligible that day. The
     # repository repeats the read immediately before the transaction for its version.
     with handle_errors():
         await run_in_threadpool(store(request).get, user.user_id, habit_id)
@@ -158,9 +160,10 @@ async def change_checkin(request: Request, user: UserDep, habit_id: str, day: st
             parsed = date.fromisoformat(day)
         except ValueError as err:
             raise HTTPException(status_code=400) from err
+        today = moment.astimezone(user_zone(user)).date()
         if (
             not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
-            or parsed != moment.astimezone(user_zone(user)).date()
+            or not first_check_in_day(today) <= parsed <= today
         ):
             raise HTTPException(status_code=400)
         await run_in_threadpool(

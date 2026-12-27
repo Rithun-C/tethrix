@@ -5,16 +5,16 @@ import binascii
 import json
 import re
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
 from api.db import user_pk
-from api.habit_history import derive_history, scheduled
+from api.habit_history import day_cell, derive_history, scheduled
 
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb.service_resource import Table
@@ -26,10 +26,12 @@ HISTORY_PAGE_SIZE = 1000
 MAX_CHECKS = 10_000
 MAX_QUERIES = 25
 READ_SECONDS = 5.0
-# The dashboard: 3 list queries + 20 histories stay inside MAX_QUERIES.
+# The dashboard and the calendar: 3 list queries + 20 histories stay inside MAX_QUERIES.
 DUE_MAX = 20
 DUE_LIST_PAGE = 100
 DUE_LIST_QUERIES = 3
+# Today and the six days before it can be checked in or undone (docs/bolts/calendar.md).
+CHECK_IN_DAYS = 7
 
 
 class HabitNotFound(Exception):
@@ -69,6 +71,10 @@ class ReadBudget:
         self.check_time()
         if self.checks > MAX_CHECKS:
             raise HabitReadLimit
+
+
+def first_check_in_day(today: date) -> date:
+    return today - timedelta(days=CHECK_IN_DAYS - 1)
 
 
 def habit_key(user_id: str, habit_id: str) -> dict[str, str]:
@@ -198,13 +204,11 @@ class DynamoHabitStore:
         last = page.get("LastEvaluatedKey")
         return result, encode_cursor(last, archived) if last else None
 
-    def due_today(self, user_id: str, today: date) -> tuple[list[dict[str, Any]], bool]:
-        """Active habits scheduled today, newest first, with today's check-in and streak
-        (the dashboard, US-50). The flag says there may be more than are returned.
-
-        History is read only for habits that are due, all under one read budget.
-        """
-        budget = ReadBudget()
+    def _active(
+        self, user_id: str, budget: ReadBudget, keep: Callable[[dict[str, Any]], bool]
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """Up to DUE_MAX active habits that pass `keep`, newest first. The flag says there
+        may be more. Their check-ins are not read here."""
         query: dict[str, Any] = {
             "KeyConditionExpression": Key("PK").eq(user_pk(user_id))
             & Key("SK").begins_with("HABIT#"),
@@ -213,26 +217,62 @@ class DynamoHabitStore:
             "Limit": DUE_LIST_PAGE,
             "ConsistentRead": True,
         }
-        due: list[dict[str, Any]] = []
+        found: list[dict[str, Any]] = []
         more = False
         for _ in range(DUE_LIST_QUERIES):
             budget.query()
             page = self._table.query(**query)
             budget.check_time()
-            due += [
-                habit
-                for habit in map(detail, page["Items"])
-                if scheduled(today, habit["schedule"])
-                and date.fromisoformat(habit["createdDate"]) <= today
-            ]
+            found += [habit for habit in map(detail, page["Items"]) if keep(habit)]
             last = page.get("LastEvaluatedKey")
             more = last is not None
-            if last is None or len(due) > DUE_MAX:
+            if last is None or len(found) > DUE_MAX:
                 break
             query["ExclusiveStartKey"] = last
+        return found[:DUE_MAX], more or len(found) > DUE_MAX
 
+    def month(
+        self, user_id: str, first: date, last: date, today: date
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """Active habits with one cell for each day from `first` to `last` (the calendar).
+        Only the check-ins of those days are read."""
+        budget = ReadBudget()
+        found, more = self._active(
+            user_id, budget, lambda habit: date.fromisoformat(habit["createdDate"]) <= last
+        )
+        days = [first + timedelta(days=n) for n in range((last - first).days + 1)]
         result = []
-        for habit in due[:DUE_MAX]:
+        for habit in found:
+            created = date.fromisoformat(habit["createdDate"])
+            checks = self._checks(user_id, habit["habitId"], budget, (first, last))
+            result.append(
+                {
+                    "habitId": habit["habitId"],
+                    "name": habit["name"],
+                    "days": [
+                        day_cell(day, habit["schedule"], created, checks, today) for day in days
+                    ],
+                }
+            )
+        return result, more
+
+    def due_today(self, user_id: str, today: date) -> tuple[list[dict[str, Any]], bool]:
+        """Active habits scheduled today, newest first, with today's check-in and streak
+        (the dashboard, US-50). The flag says there may be more than are returned.
+
+        History is read only for habits that are due, all under one read budget.
+        """
+        budget = ReadBudget()
+        due, more = self._active(
+            user_id,
+            budget,
+            lambda habit: (
+                scheduled(today, habit["schedule"])
+                and date.fromisoformat(habit["createdDate"]) <= today
+            ),
+        )
+        result = []
+        for habit in due:
             history = derive_history(
                 habit["schedule"],
                 date.fromisoformat(habit["createdDate"]),
@@ -248,12 +288,24 @@ class DynamoHabitStore:
                     "currentStreak": history["currentStreak"],
                 }
             )
-        return result, more or len(due) > DUE_MAX
+        return result, more
 
-    def _checks(self, user_id: str, habit_id: str, budget: ReadBudget) -> set[date]:
+    def _checks(
+        self,
+        user_id: str,
+        habit_id: str,
+        budget: ReadBudget,
+        between: tuple[date, date] | None = None,
+    ) -> set[date]:
+        """The checked dates: all of them, or only those between two dates (inclusive)."""
+        prefix = f"CHECKIN#{habit_id}#"
+        sort_key = (
+            Key("SK").between(*(f"{prefix}{day.isoformat()}" for day in between))
+            if between
+            else Key("SK").begins_with(prefix)
+        )
         query: dict[str, Any] = {
-            "KeyConditionExpression": Key("PK").eq(user_pk(user_id))
-            & Key("SK").begins_with(f"CHECKIN#{habit_id}#"),
+            "KeyConditionExpression": Key("PK").eq(user_pk(user_id)) & sort_key,
             "ConsistentRead": True,
         }
         checks: set[date] = set()

@@ -94,20 +94,21 @@ archive/restore, local midnight and daylight-saving dates, streaks, pagination a
 conflicting writes. The database in the running app is not used by these tests.
 
 B7 PR 1 adds the protected API; PR 2 adds the Habits browser page at `/habits`.
-Sign in locally as Alice, then check these paths in the browser: add a daily habit, tick and undo today,
-edit its schedule, archive and restore it, and confirm the other user cannot see it.
+Sign in locally as Alice, then check these paths in the browser: add a daily habit, tick and undo today
+and a day before it (from the day the habit was made),
+tap its name to edit its schedule, archive and restore it, and confirm the other user cannot see it.
 Schedule edits recalculate streaks. Archiving does not pause the calendar. Both ask for
 inline confirmation. Archived habits have no check-in controls; Restore moves them back
 to Active. The history disclosure lists exact dates/states without requiring a mouse.
 
 A failed save keeps the form's draft. "Saved; couldn't refresh" means the write succeeded:
-use Retry refresh rather than adding it again. Controls wait for fresh data. Focus and
+use Retry refresh rather than adding it again. The tick stays; editing waits for fresh data. Focus and
 profile-zone date changes refresh all loaded pages. A version conflict asks you to cancel
 and reopen an edit so it starts from the latest version. Production checks repeat these
 steps after the owner's deployment; the local browser run does not replace them.
 
-A 409 means refresh before retrying (changed version, archived or not due today).
-A 400 on check-in can mean local midnight passed since the page was loaded. A 503
+A 409 means refresh before retrying (changed version, archived, or not scheduled on that day).
+A 400 on check-in means the day is not today or one of the six days before it. A 503
 means storage was unavailable or the bounded history read could not finish: retry,
 then investigate the route's warning and request duration. Never log or paste tokens
 or habit names while investigating. See ADR-0009 and the B7 design for exact limits.
