@@ -72,10 +72,11 @@ The word "tethrix" in the logo stays in Sansation Bold, because it is part of th
 Both fonts have the SIL Open Font Licence.
 
 They are Google Fonts, served from our own `/assets` through the pinned npm packages
-`@fontsource/alegreya` 5.3.1 and `@fontsource/sansation` 5.3.0, not from Google's servers. These are the same font files
-Google serves. Linking Google Fonts directly would mean two things: the Content Security
-Policy would have to allow `fonts.googleapis.com` and `fonts.gstatic.com`, and every
-visitor's browser would tell Google each time the app opens. Self-hosting avoids both.
+`@fontsource/alegreya` 5.3.1 and `@fontsource/sansation` 5.3.0, not from Google's
+servers. These are the same font files Google serves. Linking Google Fonts directly
+would mean two things: the Content Security Policy would have to allow
+`fonts.googleapis.com` and `fonts.gstatic.com`, and every visitor's browser would tell
+Google each time the app opens. Self-hosting avoids both.
 
 ## What is not renamed
 
