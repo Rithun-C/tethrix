@@ -238,7 +238,8 @@ frontend-dist: ## Build the React files into .cache/frontend-dist
 	$(DOCKER_BUILD) --quiet --target dist --output type=local,dest=.cache/frontend-dist app/frontend
 
 image-build: frontend-dist ## Build the images that ship: backend runtime (with the React app) and frontend static
-	$(DOCKER_BUILD) --quiet --build-context frontend-dist=.cache/frontend-dist \
+	@set -e; adapter=$$(scripts/adapter-source.sh); \
+	$(DOCKER_BUILD) --quiet --build-context frontend-dist=.cache/frontend-dist $$adapter \
 	  --target runtime --tag productivity-app-backend:runtime app/backend
 	$(DOCKER_BUILD) --quiet --target static --tag productivity-app-frontend:static app/frontend
 
@@ -289,8 +290,9 @@ push-backend: ## (owner, AWS) Build the React app into the backend image, scan i
 	registry=$${repo%%/*}; \
 	tag=$$(git rev-parse HEAD); \
 	echo "== build backend image for commit $$tag"; \
+	adapter=$$(scripts/adapter-source.sh); \
 	$(DOCKER_BUILD) --quiet --platform linux/arm64 --provenance=false --sbom=false \
-	  --build-context frontend-dist=.cache/frontend-dist \
+	  --build-context frontend-dist=.cache/frontend-dist $$adapter \
 	  --target runtime --tag "$$repo:$$tag" app/backend; \
 	echo "== trivy: the exact image that will be pushed"; \
 	mkdir -p .cache/images .cache/trivy; \

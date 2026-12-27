@@ -1,0 +1,62 @@
+# Copies the Lambda Web Adapter image from public.ecr.aws to this repo's own registry
+# (ghcr.io), so builds do not depend on AWS's limit for anonymous downloads
+# (docs/runbooks/deploy-pipeline.md, "The copy of the Lambda Web Adapter").
+#
+# Runs when the Dockerfile changes on main (a new adapter version), or by hand. It does
+# nothing when the copy is already there.
+#
+# Safety: runs only code from main; the token can write packages of this repo and
+# nothing in AWS; the copy keeps the digest pinned in the Dockerfile, checked at the end.
+
+name: mirror-adapter
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/backend/Dockerfile
+      - scripts/adapter-source.sh
+      - .github/workflows/mirror-adapter.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-adapter
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in to ghcr.io
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      - name: Copy the image if it is missing
+        run: |
+          refs=$(scripts/adapter-source.sh --refs)
+          upstream=${refs% *}
+          copy=${refs#* }
+          if docker buildx imagetools inspect "$copy" >/dev/null 2>&1; then
+            echo "Already there: $copy" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # ${copy%@*} is the name without the digest: a push goes to a tag.
+          if ! docker buildx imagetools create --tag "${copy%@*}" "$upstream"; then
+            echo "::error::Copy failed. On '429 Too Many Requests', re-run this job: it gets another machine."
+            exit 1
+          fi
+          # Fails unless the copy has exactly the digest pinned in the Dockerfile.
+          docker buildx imagetools inspect "$copy"
+          echo "Copied: $copy" | tee -a "$GITHUB_STEP_SUMMARY"
