@@ -80,6 +80,25 @@ Deletes the profile first (from that moment the API refuses the user's tokens), 
 Cognito user. From B10 it will also delete all of the user's data; until then, items
 under their user ID stay in the table.
 
+## Lost phone
+
+A device stays signed in for 90 days (ADR-0003, update 2026-12-27). If a phone or laptop is
+lost, end every session:
+
+```sh
+make user-disable EMAIL=someone@example.com
+```
+
+The lost device can still use its last access token for up to 60 minutes. Wait an hour,
+then switch the account on again and sign in on your other devices:
+
+```sh
+pool=$(terraform -chdir=infra/app output -raw cognito_user_pool_id)
+aws cognito-idp admin-enable-user --user-pool-id "$pool" --username someone@example.com
+```
+
+If the authenticator app was on the lost phone, do the next section too.
+
 ## Lost authenticator app
 
 ```sh

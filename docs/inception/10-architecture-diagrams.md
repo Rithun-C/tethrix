@@ -63,8 +63,8 @@ sequenceDiagram
   C->>A: Redirect back with a one-time code
   A->>C: Swap the code for tokens, sending the original secret
   C->>C: Hash(secret) matches the challenge?
-  C-->>A: Access token (1 h) + refresh token (12 h max)
-  A->>A: Access token in memory, refresh token in sessionStorage
+  C-->>A: Access token (1 h) + refresh token (90 days)
+  A->>A: Access token in memory, refresh token in localStorage
 ```
 
 Why PKCE: if someone steals the one-time code in step 6, it is useless to them, because

@@ -48,8 +48,8 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 export interface AuthHooks {
-  /** The current access token, if signed in. */
-  accessToken(): string | undefined;
+  /** A valid access token, if signed in. Fails when a renewal cannot reach the server. */
+  accessToken(): string | undefined | Promise<string | undefined>;
   /** Called when the API answers 401: the session is no longer valid. */
   onUnauthorized(): void;
 }
@@ -61,10 +61,10 @@ export function setAuthHooks(hooks: AuthHooks | undefined): void {
   authHooks = hooks;
 }
 
-function requestHeaders(hasBody: boolean): Record<string, string> | undefined {
+async function requestHeaders(hasBody: boolean): Promise<Record<string, string> | undefined> {
   const headers: Record<string, string> = {};
   if (hasBody) headers["Content-Type"] = "application/json";
-  const token = authHooks?.accessToken();
+  const token = await authHooks?.accessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   return Object.keys(headers).length > 0 ? headers : undefined;
 }
@@ -86,7 +86,7 @@ export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promi
   try {
     response = await fetch(`${API_PREFIX}${path}`, {
       method,
-      headers: requestHeaders(body !== undefined),
+      headers: await requestHeaders(body !== undefined),
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: signal ?? null,
     });

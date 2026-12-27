@@ -38,7 +38,8 @@ export function isAuthConfig(value: unknown): value is AuthConfig {
 export function buildSettings(
   config: AuthConfig,
   origin: string,
-  storage: Storage,
+  deviceStorage: Storage,
+  tabStorage: Storage,
 ): UserManagerSettings {
   return {
     authority: config.authority,
@@ -60,13 +61,14 @@ export function buildSettings(
     // Session monitoring uses a hidden iframe on the sign-in server; our CSP allows no
     // frames, and the refresh token does the job.
     monitorSession: false,
-    // Refresh the access token shortly before it expires, with the refresh token.
-    automaticSilentRenew: true,
+    // No renewal on a timer: a phone stops timers in the background. service.ts renews the
+    // access token when a request needs one.
+    automaticSilentRenew: false,
     // On sign-out, revoke the refresh token at the sign-in server (SR-05).
     revokeTokenTypes: ["refresh_token"],
-    // Both stores use sessionStorage, never localStorage (SR-53). The state store holds
-    // the PKCE verifier between "go to sign-in" and "come back".
-    userStore: new SessionUserStore(storage),
-    stateStore: new WebStorageStateStore({ store: storage, prefix: "oidc." }),
+    // The session stays on the device, without the access and ID token (SR-53).
+    userStore: new SessionUserStore(deviceStorage),
+    // The PKCE verifier between "go to sign-in" and "come back": this tab only.
+    stateStore: new WebStorageStateStore({ store: tabStorage, prefix: "oidc." }),
   };
 }

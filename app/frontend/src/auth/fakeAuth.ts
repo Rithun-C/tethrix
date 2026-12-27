@@ -26,8 +26,8 @@ export class FakeAuth implements AuthService {
     return Promise.resolve();
   });
 
-  accessToken(): string | undefined {
-    return this.token;
+  accessToken(): Promise<string | undefined> {
+    return Promise.resolve(this.token);
   }
 
   onSessionEnded(listener: () => void): () => void {

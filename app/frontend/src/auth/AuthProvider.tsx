@@ -11,7 +11,6 @@ import {
 } from "react";
 
 import { setAuthHooks } from "../api/client";
-import { useIdleSignOut } from "./idle";
 import { CALLBACK_PATH } from "./returnTo";
 import type { AuthService, SessionUser } from "./service";
 
@@ -21,6 +20,8 @@ export interface AuthState {
   status: AuthStatus;
   user: SessionUser | null;
   signIn: (returnTo: string) => void;
+  /** After status "error": tries again to restore the session. */
+  retry: () => void;
   signOut: () => void;
   completeSignIn: () => Promise<string>;
 }
@@ -36,10 +37,9 @@ export function useAuth(): AuthState {
 interface Props {
   service: AuthService;
   children: ReactNode;
-  idleLimitMs?: number;
 }
 
-export function AuthProvider({ service, children, idleLimitMs }: Props) {
+export function AuthProvider({ service, children }: Props) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<SessionUser | null>(null);
 
@@ -48,7 +48,9 @@ export function AuthProvider({ service, children, idleLimitMs }: Props) {
     setStatus("signedOut");
   }, []);
 
-  // Restore a session once at start. The callback page does its own work instead.
+  // Restore a session at start, and again after "Try again". The callback page does its own
+  // work instead.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (window.location.pathname.startsWith(CALLBACK_PATH)) return;
     let cancelled = false;
@@ -65,7 +67,7 @@ export function AuthProvider({ service, children, idleLimitMs }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [service]);
+  }, [service, attempt]);
 
   useEffect(() => service.onSessionEnded(ended), [service, ended]);
 
@@ -91,6 +93,11 @@ export function AuthProvider({ service, children, idleLimitMs }: Props) {
     [service],
   );
 
+  const retry = useCallback(() => {
+    setStatus("loading");
+    setAttempt((count) => count + 1);
+  }, []);
+
   const signOut = useCallback(() => {
     setUser(null);
     // Not "signedOut" yet: that starts a new sign-in, and if its page answered first the
@@ -109,11 +116,9 @@ export function AuthProvider({ service, children, idleLimitMs }: Props) {
     return returnTo;
   }, [service]);
 
-  useIdleSignOut(status === "signedIn", signOut, idleLimitMs);
-
   const value = useMemo(
-    () => ({ status, user, signIn, signOut, completeSignIn }),
-    [status, user, signIn, signOut, completeSignIn],
+    () => ({ status, user, signIn, retry, signOut, completeSignIn }),
+    [status, user, signIn, retry, signOut, completeSignIn],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -15,7 +15,7 @@ const CONFIG: AuthConfig = {
 };
 
 describe("buildSettings", () => {
-  const settings = buildSettings(CONFIG, "https://tethrix.satrix.in", sessionStorage);
+  const settings = buildSettings(CONFIG, "https://tethrix.satrix.in", localStorage, sessionStorage);
 
   it("uses the code flow with our callback and sign-out addresses", () => {
     expect(settings.response_type).toBe("code");
@@ -34,7 +34,7 @@ describe("buildSettings", () => {
     });
   });
 
-  it("keeps tokens out of localStorage and uses no iframes", () => {
+  it("uses our own session store and no iframes", () => {
     expect(settings.userStore).toBeInstanceOf(SessionUserStore);
     expect(settings.stateStore).toBeInstanceOf(WebStorageStateStore);
     expect(settings.monitorSession).toBe(false);
@@ -43,7 +43,7 @@ describe("buildSettings", () => {
 
   it("revokes the refresh token on sign-out (SR-05)", () => {
     expect(settings.revokeTokenTypes).toEqual(["refresh_token"]);
-    expect(settings.automaticSilentRenew).toBe(true);
+    expect(settings.automaticSilentRenew).toBe(false);
   });
 });
 
