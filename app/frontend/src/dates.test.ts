@@ -1,4 +1,15 @@
-import { addDays, daysBetween, dueText, longDay, shortDay } from "./dates";
+import {
+  addDays,
+  addMonths,
+  dayHeading,
+  daysBetween,
+  dueText,
+  longDay,
+  monthDays,
+  monthTitle,
+  shortDay,
+  weekdayIndex,
+} from "./dates";
 
 it("counts days across months, years and clock changes", () => {
   expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
@@ -21,4 +32,20 @@ it.each([
 it("writes the day for the heading", () => {
   expect(shortDay("2026-12-26")).toBe("Sat 26");
   expect(longDay("2026-12-26")).toBe("Sat 26 December");
+});
+
+it("moves between months and lists their days", () => {
+  expect(addMonths("2026-12", 1)).toBe("2027-01");
+  expect(addMonths("2027-01", -1)).toBe("2026-12");
+  expect(monthDays("2028-02")).toHaveLength(29);
+  expect(monthDays("2026-12").at(-1)).toBe("2026-12-31");
+  expect(weekdayIndex("2026-12-27")).toBe(7);
+  expect(weekdayIndex("2026-12-28")).toBe(1);
+});
+
+it("names months and near days", () => {
+  expect(monthTitle("2026-12", "2026-12-27")).toBe("December");
+  expect(monthTitle("2027-01", "2026-12-27")).toBe("January 2027");
+  expect(dayHeading("2026-12-26", "2026-12-27")).toBe("Yesterday, Sat 26");
+  expect(dayHeading("2026-12-31", "2026-12-27")).toBe("Thu 31");
 });

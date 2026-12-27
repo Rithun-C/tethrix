@@ -65,3 +65,43 @@ export function shortDay(isoDate: string): string {
 export function longDay(isoDate: string): string {
   return `${shortDay(isoDate)} ${monthName.format(asUtc(isoDate))}`;
 }
+
+// ---- Months, for the calendar: "2026-12" ----
+
+/** The month `count` after this one (negative: before). */
+export function addMonths(month: string, count: number): string {
+  const date = asUtc(`${month}-01`);
+  date.setUTCMonth(date.getUTCMonth() + count);
+  return date.toISOString().slice(0, 7);
+}
+
+/** Every date of the month. */
+export function monthDays(month: string): string[] {
+  const first = `${month}-01`;
+  const count = daysBetween(first, `${addMonths(month, 1)}-01`);
+  return Array.from({ length: count }, (_, i) => addDays(first, i));
+}
+
+/** Monday is 1, Sunday is 7. */
+export function weekdayIndex(isoDate: string): number {
+  return asUtc(isoDate).getUTCDay() || 7;
+}
+
+/** "December", or "January 2027" in another year than today's. */
+export function monthTitle(month: string, today: string): string {
+  const name = monthName.format(asUtc(`${month}-01`));
+  const year = month.slice(0, 4);
+  return year === today.slice(0, 4) ? name : `${name} ${year}`;
+}
+
+/** "Mon", or "Today" */
+export function weekdayName(isoDate: string, today: string): string {
+  return isoDate === today ? "Today" : (shortDay(isoDate).split(" ")[0] ?? "");
+}
+
+/** "Today, Sun 27", "Yesterday, Sat 26", "Tomorrow, Mon 28" or "Thu 31" */
+export function dayHeading(isoDate: string, today: string): string {
+  const near = { "-1": "Yesterday, ", "0": "Today, ", "1": "Tomorrow, " };
+  const days = String(daysBetween(today, isoDate));
+  return `${days in near ? near[days as keyof typeof near] : ""}${shortDay(isoDate)}`;
+}

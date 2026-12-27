@@ -53,7 +53,7 @@ function saved(fields: Partial<TodoSummary>): Todo {
 }
 const openAdd = vi.fn();
 function page(added = { todo: 0, habit: 0 }) {
-  const shell: Shell = { openAdd, openAccount: vi.fn(), added, setTimeZone };
+  const shell: Shell = { openAdd, openAccount: vi.fn(), setAddDay: vi.fn(), added, setTimeZone };
   return (
     <MemoryRouter>
       <ToastProvider>
@@ -183,34 +183,35 @@ it("checks in, shows the server's streak and says when the day is done", async (
 
   expect(await screen.findByRole("heading", { name: "Sun 22: all done" })).toBeInTheDocument();
   expect(screen.getByText("1 todo and 1 habit finished today.")).toBeInTheDocument();
-  expect(check).toHaveBeenCalledWith(expect.objectContaining({ habitId: "h1" }), TODAY);
+  expect(check).toHaveBeenCalledWith("h1", TODAY, true);
   // The finished tiles are folded away, and a wrong tap can still be undone.
   await userEvent.click(screen.getByRole("button", { name: /^Done today: 2/ }));
   expect(await tile("Read")).toHaveTextContent("3 in a row");
   expect(await tile("Water the plants")).toHaveAttribute("aria-pressed", "true");
 });
 
-it("waits for the server before showing a check-in", async () => {
-  let release!: () => void;
-  check.mockReturnValue(
+it("shows a check-in at once, and an older answer cannot take it away", async () => {
+  const two = { items: [habit(), habit({ habitId: "h2", name: "Walk" })], hasMore: false };
+  load.mockResolvedValue(dashboard({ habits: two }));
+  let done!: () => void;
+  check.mockResolvedValueOnce(undefined).mockReturnValueOnce(
     new Promise<void>((resolve) => {
-      release = resolve;
+      done = resolve;
     }),
   );
   renderPage();
-  const button = await tile("Read");
+  await userEvent.click(await tile("Read"));
+  await userEvent.click(await tile("Walk"));
 
-  await userEvent.click(button);
-
-  expect(button).toBeDisabled();
-  expect(button).toHaveAttribute("aria-pressed", "false");
+  // The answer read after "Read" was saved does not know about "Walk" yet.
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(await tile("Walk")).toHaveAttribute("aria-pressed", "true");
+  expect(await tile("Walk")).toBeDisabled();
   await act(async () => {
-    release();
+    done();
     await Promise.resolve();
   });
-  await vi.waitFor(() => {
-    expect(button).toBeEnabled();
-  });
+  expect(load).toHaveBeenCalledTimes(3);
 });
 
 it("says when a check-in was refused, and reads the habits again", async () => {

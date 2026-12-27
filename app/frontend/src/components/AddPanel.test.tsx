@@ -20,10 +20,10 @@ const saveHabit = vi.mocked(createHabit);
 
 const onClose = vi.fn();
 const onAdded = vi.fn();
-function open(kind: "todo" | "habit" = "todo") {
+function open(kind: "todo" | "habit" = "todo", day: string | null = null) {
   render(
     <ToastProvider>
-      <AddPanel kind={kind} timeZone="Asia/Kolkata" onClose={onClose} onAdded={onAdded} />
+      <AddPanel kind={kind} timeZone="Asia/Kolkata" day={day} onClose={onClose} onAdded={onAdded} />
     </ToastProvider>,
   );
 }
@@ -55,6 +55,14 @@ it("starts in the title and adds a todo for the user's today", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("Todo added");
   expect(onAdded).toHaveBeenCalledWith("todo");
   expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("fills in the day chosen in the calendar", async () => {
+  open("todo", "2026-12-31");
+  expect(screen.getByLabelText("Date")).toHaveValue("2026-12-31");
+  await userEvent.keyboard("Plan the party{Enter}");
+
+  expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ dueDate: "2026-12-31" }));
 });
 
 it("leaves out the date and priority when there are none", async () => {

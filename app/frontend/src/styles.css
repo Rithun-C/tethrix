@@ -795,6 +795,7 @@ h2 {
 }
 
 .band-heading {
+  position: relative;
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
@@ -822,35 +823,20 @@ h2 {
   line-height: 0.85;
 }
 
-.band-actions {
-  display: flex;
-  gap: var(--space-2);
+/* Lies over the heading and the band's own edge, so the target is at least 44 px high. */
+.band-edit {
+  position: absolute;
+  inset: -12px -12px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-block);
+  background: transparent;
+  cursor: pointer;
 }
 
-/* Buttons take the band's own text colour, so they work on all of them. */
 .band .btn {
-  flex: 1;
   border-color: currentcolor;
   color: inherit;
-}
-
-.band .band-edit {
-  flex: 0 0 68px;
-}
-
-.block-habit-0 .band-check {
-  background: #ffffff;
-  color: var(--violet);
-}
-
-.block-habit-1 .band-check {
-  background: var(--block-ink);
-  color: #ffffff;
-}
-
-.block-habit-2 .band-check {
-  background: var(--bg);
-  color: var(--text);
 }
 
 .band .btn:disabled {
@@ -859,39 +845,102 @@ h2 {
   color: inherit;
 }
 
-.band .btn:focus-visible,
+.band :focus-visible {
+  outline-color: currentcolor;
+}
+
 .tile:focus-visible {
   outline-color: var(--text);
 }
 
-/* The last 30 days in one row, oldest first: filled is done, an outline is missed, and an empty
-   place was not scheduled. Each day also has its words, and the edit panel lists them. */
-.history {
+/* The last seven days, today on the right: filled is done, an outline is not done, a dash was
+   not planned, and tomato is today, still to do. */
+.week {
   display: grid;
-  grid-template-columns: repeat(30, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.history li {
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   box-sizing: border-box;
-  height: 16px;
-  border-radius: 3px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
 }
 
-.history .day-checked {
+button.week-day {
+  cursor: pointer;
+}
+
+.week-name {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.week-box {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 44px;
+  border: 2px solid currentcolor;
+  border-radius: var(--radius-control);
+}
+
+.week-box .line-icon {
+  stroke-width: 4;
+}
+
+.week-box.day-checked {
   background: currentcolor;
 }
 
-.history .day-missed {
-  border: 1.5px solid currentcolor;
+.week-box.day-checked .line-icon {
+  color: var(--quiet);
 }
 
-.history .day-pending {
-  border: 2px solid currentcolor;
+.block-habit-0 .day-checked .line-icon {
+  color: var(--violet);
+}
+
+.block-habit-1 .day-checked .line-icon {
+  color: var(--lilac);
+}
+
+.block-habit-2 .day-checked .line-icon {
+  color: var(--text);
+}
+
+.week-box.day-pending {
   background: var(--tomato);
+}
+
+/* Archived: nothing is waiting to be done. */
+.block-done .day-pending {
+  background: transparent;
+}
+
+.week-box.day-notScheduled,
+.week-box.day-beforeCreation {
+  border-color: transparent;
+}
+
+.week-box.day-notScheduled::after {
+  content: "";
+  width: 12px;
+  height: 2px;
+  background: currentcolor;
 }
 
 .history-text summary {
@@ -1196,6 +1245,13 @@ h2 {
   outline-offset: 2px;
 }
 
+/* Five buttons in the menu: smaller letters on a narrow phone. */
+@media (width < 370px) {
+  .menu-item {
+    font-size: 13px;
+  }
+}
+
 @media (width < 350px) {
   .choice span {
     font-size: 13px;
@@ -1294,6 +1350,205 @@ h2 {
 
 .alert-danger .alert-title {
   color: var(--danger-text);
+}
+
+/* ---- Calendar page (docs/bolts/calendar.md) ---- */
+
+.month-button {
+  min-width: 44px;
+  padding: 0 10px;
+}
+
+.calendar-parts {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.month-weekday {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.day {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 5px 7px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--quiet);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.day-to-come {
+  border-color: var(--quiet);
+  background: transparent;
+}
+
+.day-look-part {
+  border-color: transparent;
+  background: var(--lilac);
+  color: var(--block-ink);
+}
+
+.day-look-full {
+  border-color: transparent;
+  background: var(--violet);
+  color: #ffffff;
+}
+
+.day[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--text);
+}
+
+.day[aria-current="date"] .day-number {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* The first day starts under its weekday; Monday is column 1. */
+.day-column-2 {
+  grid-column-start: 2;
+}
+
+.day-column-3 {
+  grid-column-start: 3;
+}
+
+.day-column-4 {
+  grid-column-start: 4;
+}
+
+.day-column-5 {
+  grid-column-start: 5;
+}
+
+.day-column-6 {
+  grid-column-start: 6;
+}
+
+.day-column-7 {
+  grid-column-start: 7;
+}
+
+.day-tick {
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+.day-tick.line-icon {
+  stroke-width: 4;
+}
+
+.day-open {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--block-ink);
+  border-radius: 3px;
+  background: var(--tomato);
+}
+
+.day-list h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-1) var(--space-2) 6px;
+  font-size: 16px;
+}
+
+.day-count {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.day-list ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-row {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-block);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.day-row.block-high,
+.day-row.block-medium,
+.day-row.block-low,
+.day-row.block-none {
+  color: var(--block-ink);
+}
+
+.day-row:disabled {
+  cursor: default;
+}
+
+/* Nothing to tick: a box would look like something to tap. */
+.day-row:disabled[aria-pressed="false"] .tile-box {
+  visibility: hidden;
+}
+
+.day-row-parts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.day-row-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.day-row-meta {
+  flex: none;
+  font-size: 13px;
+}
+
+@media (width >= 900px) {
+  .calendar-parts {
+    grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+    gap: var(--space-6);
+  }
+
+  .day {
+    height: 72px;
+    padding: 8px 10px;
+  }
 }
 
 /* ---- Toast: at most three; at the top on a phone, away from the menu ---- */

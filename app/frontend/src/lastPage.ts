@@ -15,6 +15,7 @@ const PAGES: readonly string[] = [
   "/todos?view=done",
   "/habits",
   "/habits?archived=true",
+  "/calendar",
 ];
 
 const day = () => new Date().toDateString();

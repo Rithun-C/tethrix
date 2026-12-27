@@ -40,7 +40,9 @@ const NEW_TODO: Omit<TodoFields, "dueDate"> = { title: "", priority: "medium" };
 interface TodoFormProps {
   today: string;
   titleLabel: string;
-  /** The todo being edited. Without it the form starts as a new todo for today. */
+  /** The due date a new todo starts with. Without it: today. */
+  startDate?: string;
+  /** The todo being edited. Without it the form starts as a new todo. */
   initial?: TodoFields;
   /** More fields, under the title. */
   children?: ReactNode;
@@ -55,6 +57,7 @@ interface TodoFormProps {
 export function TodoForm({
   today,
   titleLabel,
+  startDate = today,
   initial,
   children,
   actions,
@@ -62,7 +65,7 @@ export function TodoForm({
   busy,
   onSubmit,
 }: TodoFormProps) {
-  const start = initial ?? { ...NEW_TODO, dueDate: today };
+  const start = initial ?? { ...NEW_TODO, dueDate: startDate };
   const [title, setTitle] = useState(start.title);
   const [due, setDue] = useState<Due>(() => dueChoice(start.dueDate, today));
   const [picked, setPicked] = useState(due === "pick" ? (start.dueDate ?? "") : "");

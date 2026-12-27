@@ -11,6 +11,8 @@ export type AddKind = "todo" | "habit";
 export interface Shell {
   openAdd: (kind: AddKind) => void;
   openAccount: () => void;
+  /** The calendar tells which day a new todo gets. null: today. */
+  setAddDay: (day: string | null) => void;
   /** Goes up by one each time the add panel saved something of this kind. */
   added: Record<AddKind, number>;
   /** Pages report the time zone of the user's profile as soon as the server says it. */
@@ -20,6 +22,7 @@ export interface Shell {
 export const ShellContext = createContext<Shell>({
   openAdd: () => undefined,
   openAccount: () => undefined,
+  setAddDay: () => undefined,
   added: { todo: 0, habit: 0 },
   setTimeZone: () => undefined,
 });
