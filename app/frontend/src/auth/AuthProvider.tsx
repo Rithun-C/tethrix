@@ -15,7 +15,7 @@ import { useIdleSignOut } from "./idle";
 import { CALLBACK_PATH } from "./returnTo";
 import type { AuthService, SessionUser } from "./service";
 
-export type AuthStatus = "loading" | "signedIn" | "signedOut" | "error";
+export type AuthStatus = "loading" | "signedIn" | "signingOut" | "signedOut" | "error";
 
 export interface AuthState {
   status: AuthStatus;
@@ -93,9 +93,12 @@ export function AuthProvider({ service, children, idleLimitMs }: Props) {
 
   const signOut = useCallback(() => {
     setUser(null);
-    setStatus("signedOut");
+    // Not "signedOut" yet: that starts a new sign-in, and if its page answered first the
+    // sign-out would never reach the sign-in server. The browser leaves this page anyway.
+    setStatus("signingOut");
     service.signOut().catch(() => {
       // The session is already forgotten locally; nothing else to do.
+      setStatus("signedOut");
     });
   }, [service]);
 

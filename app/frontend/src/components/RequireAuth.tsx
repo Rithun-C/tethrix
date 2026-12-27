@@ -30,9 +30,14 @@ export function RequireAuth() {
       </Splash>
     );
   }
+  const message = {
+    loading: "Loading...",
+    signingOut: "Signing out...",
+    signedOut: "Going to the sign-in page...",
+  }[status];
   return (
     <Splash>
-      <p role="status">{status === "loading" ? "Loading..." : "Going to the sign-in page..."}</p>
+      <p role="status">{message}</p>
     </Splash>
   );
 }
