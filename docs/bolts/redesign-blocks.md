@@ -140,3 +140,35 @@ busy day, all done, the panel by keyboard, and HTML shown as text. Then a browse
 Checked by hand on the local stack: Today at 360, 375 and 1280 px, Todos and Habits at 375
 and 1280 px, light and dark on a phone size, the panels, Escape, and the sign-in error
 page. Still to do by the owner: a real phone.
+
+## 10. Smaller sizes for a real phone (2026-12-27)
+
+The owner has an iPhone 15 and everything looked too big on it. The checks in section 9
+used the full height of the phone, but Safari's bars take part of it. The space for a page
+is about 393 x 659 px. So that is now the size to design for.
+
+| On 393 x 659 | Before | Now |
+|---|---|---|
+| Page title | 34 px | 24 px |
+| Tile title, high priority | 26 px | 18 px |
+| Tile title, other | 22 px | 17 px |
+| Todo row, high priority | 80 px | 52 px |
+| Todo row, other | 60 px | 44 px |
+| Habit | 204 px | 144 px, its 30 days in one row |
+| Menu buttons | 62 px | 46 px |
+| Add panel | 490 px | 417 px |
+
+Two limits stopped it getting smaller. Buttons and rows stay at least 44 px high, the size
+Apple gives for a thumb. Text in a field stays 16 px, because an iPhone zooms the page into
+anything smaller. Computers got smaller too, but less.
+
+The app also opens where you left it. A plain reload always did. But a phone drops an app
+that is in the background for a while, and starts it again at its first address, which is
+Today. The sign-out after an hour did the same. Now `lastPage.ts` keeps the address of the
+last page on the device until midnight. Why not longer: a new day should start on Today.
+Only an address from a fixed list is stored, never a todo, a habit or a token. The Sign out
+button removes it.
+
+The top of Today shows the logo and the name "tethrix" instead of "Sun 27: 8 to go" (owner's
+choice, 2026-12-27). Screen readers still hear the day and how much is left, as a hidden
+heading. On a computer the menu already has the logo, so the tiles start at the top.

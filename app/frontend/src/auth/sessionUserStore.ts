@@ -4,7 +4,7 @@
 //   through an XSS bug cannot read it out of storage.
 // - The tab's sessionStorage keeps a copy without the access token and the ID token,
 //   so a reload can use the refresh token to get a new access token. sessionStorage is
-//   emptied when the tab closes; localStorage is never used.
+//   emptied when the tab closes; tokens are never in localStorage.
 // - The stored copy is marked as expired, so after a reload the app always refreshes
 //   instead of trusting a token it no longer has.
 

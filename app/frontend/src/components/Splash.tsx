@@ -7,7 +7,7 @@ export function Splash({ title, children }: { title?: string; children: ReactNod
   return (
     <main className="splash">
       <div className="splash-message">
-        <TethrixMark size={96} />
+        <TethrixMark size={72} />
         <div>
           {title ? <h1>{title}</h1> : <TethrixWord />}
           {children}
