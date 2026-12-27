@@ -1,8 +1,8 @@
 // Opens the app on the page that was open last.
 //
 // A normal reload keeps the address. But a phone drops an app that was in the background
-// for a while, and starts a home screen app again at "/". The sign-out after an hour
-// without activity comes back to "/" too. So the last page is kept on the device.
+// for a while, and starts a home screen app again at "/". So the last page is kept on the
+// device.
 //
 // Only the address of one of our own pages is stored, from a fixed list, with the day:
 // never a todo, a habit or a token (SR-53). It lasts until midnight, because a new day

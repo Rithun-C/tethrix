@@ -1,12 +1,13 @@
-// Where oidc-client-ts keeps the signed-in user (ADR-0003 decision 6, SR-53).
+// Where oidc-client-ts keeps the signed-in user (ADR-0003, update 2026-12-27, SR-53).
 //
-// - The full user, with the access token, lives in memory only. A script injected
-//   through an XSS bug cannot read it out of storage.
-// - The tab's sessionStorage keeps a copy without the access token and the ID token,
-//   so a reload can use the refresh token to get a new access token. sessionStorage is
-//   emptied when the tab closes; tokens are never in localStorage.
-// - The stored copy is marked as expired, so after a reload the app always refreshes
+// - The full user, with the access token, lives in memory only.
+// - The device's localStorage keeps a copy without the access token and the ID token, so
+//   the app can use the refresh token to get a new access token after it was closed. An
+//   iPhone closes apps in the background, and sessionStorage would be empty after that.
+// - The stored copy is marked as expired, so after a start the app always refreshes
 //   instead of trusting a token it no longer has.
+// - All tabs share the stored copy, so it decides: signing out in one tab ends the
+//   session in the others too, at their next renewal.
 
 import type { StateStore } from "oidc-client-ts";
 
@@ -38,22 +39,25 @@ export class SessionUserStore implements StateStore {
   }
 
   get(key: string): Promise<string | null> {
-    return Promise.resolve(this.memory.get(key) ?? this.storage.getItem(key));
+    const stored = this.storage.getItem(key);
+    const full = this.memory.get(key);
+    // The full copy counts only while it belongs to the stored session.
+    return Promise.resolve(full !== undefined && withoutTokens(full) === stored ? full : stored);
   }
 
   remove(key: string): Promise<string | null> {
-    const previous = this.memory.get(key) ?? this.storage.getItem(key);
+    const previous = this.storage.getItem(key);
     this.memory.delete(key);
     this.storage.removeItem(key);
     return Promise.resolve(previous);
   }
 
   getAllKeys(): Promise<string[]> {
-    const keys = new Set(this.memory.keys());
+    const keys: string[] = [];
     for (let i = 0; i < this.storage.length; i++) {
       const key = this.storage.key(i);
-      if (key !== null) keys.add(key);
+      if (key !== null) keys.push(key);
     }
-    return Promise.resolve([...keys]);
+    return Promise.resolve(keys);
   }
 }

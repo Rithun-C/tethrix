@@ -38,7 +38,8 @@ stolen password alone is not enough.
 
 **US-03: Stay signed in, and sign out**
 As a user, I want to stay signed in while I use the app, and to sign out when I am done.
-- [ ] A session lasts until sign-out or 1 hour of inactivity.
+- [ ] A session lasts until sign-out, or 90 days (was 1 hour of inactivity; changed
+      2026-12-27, ADR-0003).
 - [ ] Sign-out clears the session on this device; the back button does not show my data.
 
 **US-04: Only see my own data**
@@ -180,5 +181,5 @@ These come from the Definition of Done and the quality goals:
 
 Approved by the owner on 2026-11-15 with the suggested values:
 
-1. Session: signed out after 1 hour of inactivity.
+1. Session: signed out after 1 hour of inactivity. Changed 2026-12-27: 90 days (ADR-0003).
 2. Journal entry size: up to 20,000 characters.

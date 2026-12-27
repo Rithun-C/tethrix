@@ -163,6 +163,7 @@ The full plan and schedule are in `docs/project-plan.md`. Tasks are tracked in
 | 2026-12-26 | The owner asked to finish the dashboard. B9-01 and B9-02 built from the approved US-50 and I-03, without journal and pages (`docs/bolts/B9-dashboard.md`) |
 | 2026-12-26 | Blocks redesign approved with all four decisions (`docs/bolts/redesign-blocks.md`): a tap on a Today tile finishes it; Dashboard is renamed Today (the API path stays `/dashboard`); Todos has two views, Open and Done; three pull requests and one deploy. Replaces the Satrix UI look; font and logo stay |
 | 2026-12-27 | New logo "Tile T": a T from three tiles, chosen by the owner from three options (`docs/brand.md`). Replaces the moon logo; the font stays. The app also gets a home screen icon |
+| 2026-12-27 | Sign in once every 90 days on each device: refresh token 90 days in `localStorage`, no idle sign-out, a bad connection never signs out. Password and authenticator code stay (ADR-0003 update) |
 
 B7 design approved 2026-12-11 with all recommendations (`docs/bolts/B7-habits.md`,
 ADR-0009): current-schedule streak recalculation, archive without pausing, scheduled
@@ -457,3 +458,8 @@ today-only check-ins, server-confirmed UI updates, bounded history reads and tra
   `claude/adapter-mirror`: builds use our own copy in ghcr.io, same digest, and fall back
   to the original (`scripts/adapter-source.sh`, `mirror-adapter.yml`). Next: owner merges,
   then makes the package public once (`docs/runbooks/deploy-pipeline.md`).
+- 2026-12-27: Simpler login approved by the owner and written on `claude/simple-login`: sign in
+  once every 90 days (ADR-0003 update), no sign-out on a bad connection, script and style
+  files sent compressed (366 KB to 109 KB). One Terraform change: the refresh token lifetime
+  of the Cognito app client. Tracker task B4-09. Next: owner merges, approves the deploy
+  and signs in once more.

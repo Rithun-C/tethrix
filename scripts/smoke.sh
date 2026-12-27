@@ -3,7 +3,7 @@
 #
 # Checks from the outside, like a visitor or an attacker would, that:
 #   - the page, its files and the API answer, with the security headers
-#   - caching is right: files for a year, index.html never
+#   - caching is right: files for a year, index.html never; files are sent compressed
 #   - sign-in is set up: settings, Cognito's page, only our callback, no access without a token
 #   - with the domain on: the certificate is ours (Amazon) and the name is delegated
 #   - the side doors are closed (other files, plain HTTP, old TLS, the default address
@@ -72,6 +72,14 @@ if [ -n "$asset" ]; then
     *immutable*) ok "script file is cached for a year" ;;
     *) bad "script file cache-control: '$(header cache-control "$tmp/asset")'" ;;
   esac
+  # --compressed asks for gzip and unpacks the answer; it fails if the content is damaged.
+  if curl -s --compressed -D "$tmp/small" -o "$tmp/small.js" --max-time 15 "$base$asset" &&
+    curl -s -o "$tmp/full.js" --max-time 15 "$base$asset" &&
+    [ "$(header content-encoding "$tmp/small")" = "gzip" ] && cmp -s "$tmp/small.js" "$tmp/full.js"; then
+    ok "script file is sent compressed"
+  else
+    bad "script file is not sent compressed"
+  fi
 else
   bad "no /assets/*.js link found in the home page"
 fi
