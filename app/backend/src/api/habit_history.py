@@ -19,6 +19,26 @@ def next_scheduled(day: date, schedule: Schedule) -> date:
     raise ValueError("invalid stored schedule")
 
 
+def day_cell(
+    day: date, schedule: Schedule, created: date, checks: set[date], today: date
+) -> dict[str, Any]:
+    """One day of one habit, for the history and the calendar."""
+    due = scheduled(day, schedule)
+    if day < created:
+        state = "beforeCreation"
+    elif day in checks:
+        state = "checked"
+    elif not due:
+        state = "notScheduled"
+    elif day == today:
+        state = "pending"
+    elif day > today:
+        state = "upcoming"
+    else:
+        state = "missed"
+    return {"date": day.isoformat(), "state": state, "scheduled": due}
+
+
 def derive_history(
     schedule: Schedule, created: date, checks: set[date], today: date
 ) -> dict[str, Any]:
@@ -35,21 +55,10 @@ def derive_history(
         longest = max(longest, run)
         previous = day
     current = run if previous and next_scheduled(previous, schedule) >= today else 0
-    history = []
-    for offset in range(29, -1, -1):
-        day = today - timedelta(days=offset)
-        due = scheduled(day, schedule)
-        if day < created:
-            state = "beforeCreation"
-        elif day in checks:
-            state = "checked"
-        elif not due:
-            state = "notScheduled"
-        elif day == today:
-            state = "pending"
-        else:
-            state = "missed"
-        history.append({"date": day.isoformat(), "state": state, "scheduled": due})
+    history = [
+        day_cell(today - timedelta(days=offset), schedule, created, checks, today)
+        for offset in range(29, -1, -1)
+    ]
     return {
         "dueToday": today >= created and scheduled(today, schedule),
         "checkedToday": today in checks,

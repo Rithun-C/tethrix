@@ -106,8 +106,8 @@ profile-zone date changes refresh all loaded pages. A version conflict asks you 
 and reopen an edit so it starts from the latest version. Production checks repeat these
 steps after the owner's deployment; the local browser run does not replace them.
 
-A 409 means refresh before retrying (changed version, archived or not due today).
-A 400 on check-in can mean local midnight passed since the page was loaded. A 503
+A 409 means refresh before retrying (changed version, archived, or not scheduled on that day).
+A 400 on check-in means the day is not today or one of the six days before it. A 503
 means storage was unavailable or the bounded history read could not finish: retry,
 then investigate the route's warning and request duration. Never log or paste tokens
 or habit names while investigating. See ADR-0009 and the B7 design for exact limits.

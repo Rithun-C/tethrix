@@ -21,7 +21,8 @@ Use the current schedule to interpret history. Preserve all check-ins, even thos
 longer scheduled; show them in history but exclude them from streaks. Warn before saving
 a schedule change. Archive hides and locks a habit; it does not pause missed-day counting.
 
-Only the server's current date in the profile time zone is writable. Keep the original
+Only the server's current date in the profile time zone is writable (changed 2026-12-27, see
+the update at the end). Keep the original
 local creation date and check-in date labels if the profile zone changes. A missing or
 invalid zone falls back to UTC, consistently with Todos. Today is not missed until the
 next local day. Unscheduled days never break a streak.
@@ -69,3 +70,10 @@ Streaks can change after a schedule edit. Restoring an archived habit can show a
 current streak. The UI must explain both behaviours. A list is not an atomic snapshot
 across all habits; refreshing reconciles another tab's completed writes. Tests cover
 calendar boundaries, pagination, cross-user requests and conflicting writes.
+
+## Update, 2026-12-27
+
+The owner approved check-ins and undo for today and the six days before it
+(`docs/bolts/calendar.md`). The transaction and every other rule stay as they are. Streaks
+need no change, because they are calculated from the dates on every read: a day added later
+simply joins the streak. This is a gain from not storing a counter.

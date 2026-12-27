@@ -145,9 +145,10 @@ breaking the old one.
 | PATCH `/pages/{pageId}` | US-40, US-41 | Rename or save content |
 | DELETE `/pages/{pageId}` | US-40 | Delete |
 | GET `/dashboard` | US-50 | Everything for the dashboard, in one response |
+| GET `/calendar?month=` | | One month of todos and habits by day (added 2026-12-27, `docs/bolts/calendar.md`) |
 | GET `/export` | US-60 | Download all my data as a zip |
 
-24 endpoints. No endpoint creates users; the admin does that through Cognito (US-01).
+25 endpoints. No endpoint creates users; the admin does that through Cognito (US-01).
 
 ### Conventions
 

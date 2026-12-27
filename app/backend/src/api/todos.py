@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 View = Literal["today", "upcoming", "all", "completed"]
 
 PAGE_SIZE = 50  # SR-32
+MONTH_MAX = 200  # open and finished todos of one month, each (SR-32)
 
 # A ULID: 26 characters of Crockford base32 (no I, L, O, U).
 TODO_ID_PATTERN = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}$")
@@ -313,3 +314,22 @@ class DynamoTodoStore:
         items = [_summary(item) for item in response.get("Items", [])]
         last = response.get("LastEvaluatedKey")
         return items, encode_cursor(last) if last else None
+
+    def due_between(self, user_id: str, first: str, last: str) -> tuple[list[dict[str, Any]], bool]:
+        """Open todos due from `first` to `last` (dates, inclusive), and if there are more."""
+        return self._between(_open_pk(user_id), f"DUE#{first}", f"DUE#{last}{_AFTER}")
+
+    def finished_between(
+        self, user_id: str, start: str, end: str
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """Todos finished from `start` up to, not including, `end` (UTC timestamps). Every key
+        goes on with `#<todoId>`, so a todo finished exactly at `end` sorts after it."""
+        return self._between(_done_pk(user_id), f"DONE#{start}", f"DONE#{end}")
+
+    def _between(self, pk: str, low: str, high: str) -> tuple[list[dict[str, Any]], bool]:
+        response = self._table.query(
+            IndexName=GSI1,
+            KeyConditionExpression=Key("GSI1PK").eq(pk) & Key("GSI1SK").between(low, high),
+            Limit=MONTH_MAX,
+        )
+        return [_summary(item) for item in response["Items"]], "LastEvaluatedKey" in response

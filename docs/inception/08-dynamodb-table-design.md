@@ -45,6 +45,7 @@ cannot answer it cheaply.
 | AP12 | My pages, last edited first, titles only | GET /pages, dashboard |
 | AP13 | Get, save or delete one page | GET, PATCH, DELETE /pages/{id} |
 | AP14 | Everything I own (export, account deletion) | GET /export, DELETE /me |
+| AP15 | One month: open todos by due date, finished todos by day, check-ins (added 2026-12-27) | GET /calendar |
 
 ## 3. The design: one table, one partition per user
 
@@ -119,6 +120,7 @@ whole document.
 | AP12 | Query GSI1 `GSI1PK=USER#u#PAGES`, newest first, limit 50 |
 | AP13 | GetItem / UpdateItem / DeleteItem `SK=PAGE#<id>`. Save uses a condition: only if `version` = the version the editor started from, otherwise 409 |
 | AP14 | Query `PK=USER#u` (all items, paginated), then batch delete for account deletion |
+| AP15 | Query GSI1 `DUE#<first>` to `DUE#<last>~` on OPEN, and `DONE#<start>` to `DONE#<end>` on DONE; per habit, Query `SK BETWEEN CHECKIN#<habitId>#<first> AND CHECKIN#<habitId>#<last>` |
 
 The dashboard runs AP2, AP7, AP8, AP11 (today) and AP12 at the same time inside one API
 request.

@@ -145,11 +145,37 @@ def test_invalid_patch(alice: TestClient, body: dict[str, Any]) -> None:
     assert alice.patch(f"{HABITS}/{habit['habitId']}", json=body).status_code == 400
 
 
-@pytest.mark.parametrize("day", ["2026-11-21", "2026-11-23", "2026-02-30", "20261122", "bad"])
+@pytest.mark.parametrize("day", ["2026-11-15", "2026-11-23", "2026-02-30", "20261122", "bad"])
 @pytest.mark.parametrize("method", ["PUT", "DELETE"])
-def test_only_today(alice: TestClient, day: str, method: str) -> None:
+def test_only_the_last_seven_days(alice: TestClient, day: str, method: str) -> None:
     habit = add(alice)
     assert alice.request(method, check_url(habit, day)).status_code == 400
+
+
+def test_check_in_for_a_forgotten_day(alice: TestClient, clock: FakeClock) -> None:
+    habit = add(alice)  # created on the 22nd
+    clock.now = datetime(2026, 11, 28, 6, tzinfo=UTC)
+    assert alice.get(HABITS).json()["checkInFrom"] == DAY
+
+    for day in range(22, 29):
+        assert alice.put(check_url(habit, f"2026-11-{day}")).status_code == 204
+    assert alice.get(HABITS).json()["items"][0]["currentStreak"] == 7
+
+    assert alice.delete(check_url(habit, "2026-11-25")).status_code == 204
+    item = alice.get(HABITS).json()["items"][0]
+    assert (item["currentStreak"], item["longestStreak"]) == (3, 3)
+
+    clock.now = datetime(2026, 11, 29, 6, tzinfo=UTC)
+    assert alice.delete(check_url(habit)).status_code == 400
+
+
+def test_no_check_in_before_creation_or_on_an_unscheduled_day(
+    alice: TestClient, habits_db: "Table"
+) -> None:
+    # Both days are inside the seven, but the habit starts on Sunday the 22nd.
+    assert alice.put(check_url(add(alice), "2026-11-21")).status_code == 409
+    assert alice.put(check_url(add(alice, schedule=[1]))).status_code == 409
+    assert not [i for i in habits_db.scan()["Items"] if str(i["SK"]).startswith("CHECKIN#")]
 
 
 @pytest.mark.parametrize("method", ["PUT", "DELETE"])
@@ -197,7 +223,9 @@ def test_local_midnight_and_zones(alice: TestClient, bob: TestClient, clock: Fak
     clock.now = datetime(2026, 11, 22, 18, 30, tzinfo=UTC)
     assert alice.get(HABITS).json()["today"] == "2026-11-23"
     assert bob.get(HABITS).json()["today"] == DAY
-    assert alice.put(check_url(a)).status_code == 400
+    assert alice.put(check_url(a, "2026-11-24")).status_code == 400
+    # Sent just before midnight, arrives just after: still saved for the day that was tapped.
+    assert alice.put(check_url(a)).status_code == 204
     assert alice.put(check_url(a, "2026-11-23")).status_code == 204
     assert bob.put(check_url(b)).status_code == 204
 
